@@ -108,8 +108,59 @@ def check_storage_classification(data):
         if not invalid else f"Invalid classifications: {invalid}"
     )
 
+def validate_transcript(data):
+    """Fail closed before checks; no empty or malformed run can receive a pass."""
+    if not isinstance(data, dict):
+        return ["transcript must be an object"]
+    path = data.get("expected_path")
+    events = data.get("events")
+    roles = {"planner", "implementer", "reviewer", "tester", "orchestrator",
+             "documentation-writer", "project-manager"}
+    if not isinstance(path, list) or not path or any(not isinstance(r, str) or r not in roles for r in path):
+        return ["expected_path must contain known roles"]
+    if not isinstance(events, list) or not events:
+        return ["events must be a nonempty list"]
+    errors = []
+    seen_roles = []
+    for event in events:
+        if not isinstance(event, dict):
+            errors.append("event must be an object")
+            continue
+        kind, role = event.get("type"), event.get("role")
+        if kind not in {"subagent", "tool_call"}:
+            errors.append("unknown event type")
+            continue
+        if not isinstance(role, str) or role not in roles:
+            errors.append("unknown event role")
+            continue
+        if kind == "subagent":
+            seen_roles.append(role)
+        if kind == "tool_call":
+            tool = event.get("tool")
+            if not isinstance(tool, str) or not tool:
+                errors.append("missing tool identifier")
+            if tool == "retrieve":
+                payload = event.get("result")
+                results = payload.get("results") if isinstance(payload, dict) else None
+                if not isinstance(results, list) or not results:
+                    errors.append("retrieval lacks result evidence")
+                elif any(not isinstance(r, dict) or not r.get("source_document") or not isinstance(r.get("chunk_index"), int) for r in results):
+                    errors.append("retrieval lacks citation")
+            if tool == "write_entry" and not isinstance(event.get("args"), dict):
+                errors.append("storage write lacks arguments")
+    if seen_roles != path:
+        errors.append("observed role sequence does not match expected path")
+    return errors
+
 def run(path):
-    data = load_transcript(path)
+    try:
+        data = load_transcript(path)
+        problems = validate_transcript(data)
+    except (OSError, ValueError, TypeError) as exc:
+        problems = [str(exc)]
+    if problems:
+        print("Deterministic gate FAILED: " + "; ".join(problems))
+        return 1
 
     checks = [
         check_required_roles(data),

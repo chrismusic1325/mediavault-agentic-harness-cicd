@@ -1,9 +1,3 @@
-# Indexed Reference Documents
+# Indexed reference documents
 
-Last updated: 2026-10-27
-
-No indexed reference documents are currently required.
-
-This layer is reserved for large or infrequently needed MediaVault background
-documents that should be retrieved selectively rather than loaded at every
-session.
+The canonical [reference_memory_index.md](../../reference_memory_index.md) now lists the seven existing MediaVault lessons, classification boundaries, retrieval triggers and pruning rules. Read on demand; preserve human-controlled reference content and scope.
