@@ -18,11 +18,13 @@ jobs:
       - name: Execute regression tests
         run: |
           mkdir -p resubmission-evidence
-          python -m pytest eval/test_resubmission.py eval/test_deterministic_step.py eval/test_policy.py eval/test_governed_files.py -v --json-report --json-report-file=resubmission-evidence/pytest-report.json
+          python -m pytest eval/test_resubmission.py eval/test_rubric_integration.py eval/test_deterministic_step.py eval/test_policy.py eval/test_governed_files.py -v --json-report --json-report-file=resubmission-evidence/pytest-report.json
       - name: Real MCP server subprocess integration
         run: |
           python scripts/run_lessons_mcp_evidence.py
           python eval/test_deterministic.py resubmission-evidence/mcp/workflow-trace.json
+      - name: Replay calibration and locked holdout evidence
+        run: python scripts/run_calibration_replay.py
       - name: Measure deterministic conversion
         run: python scripts/run_conversion_benchmark.py
       - name: Verify pipeline integrity
