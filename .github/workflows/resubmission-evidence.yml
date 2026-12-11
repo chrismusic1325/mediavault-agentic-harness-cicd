@@ -1,0 +1,42 @@
+name: Resubmission evidence
+on:
+  push:
+    branches: [agentic-resubmission-2026-12-11]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest pytest-json-report PyYAML
+      - name: Execute regression tests
+        run: |
+          mkdir -p resubmission-evidence
+          python -m pytest eval/test_resubmission.py eval/test_deterministic_step.py eval/test_policy.py eval/test_governed_files.py -v --json-report --json-report-file=resubmission-evidence/pytest-report.json
+      - name: Real MCP server subprocess integration
+        run: |
+          python scripts/run_lessons_mcp_evidence.py
+          python eval/test_deterministic.py resubmission-evidence/mcp/workflow-trace.json
+      - name: Measure deterministic conversion
+        run: python scripts/run_conversion_benchmark.py
+      - name: Verify pipeline integrity
+        run: python scripts/check-pipeline-integrity.py
+      - name: Save audit metadata
+        if: always()
+        env:
+          RUN_ID: ${{ github.run_id }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          mkdir -p resubmission-evidence
+          python -c "import os,json,pathlib; pathlib.Path('resubmission-evidence/run-metadata.json').write_text(json.dumps({'run_id':os.environ['RUN_ID'],'commit':os.environ['COMMIT_SHA']},indent=2))"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resubmission-evidence
+          path: resubmission-evidence/

@@ -25,6 +25,8 @@ def validate(document: Dict[str, Any], schema: Dict[str, Any]) -> List[str]:
     only whitespace. This preserves the edge case the agent previously caught by
     judgment: present-but-empty is effectively missing.
     """
+    if not isinstance(document, dict):
+        return ["handoff must be an object"]
     problems: List[str] = []
     for field in schema.get("required", []):
         if field not in document:
@@ -33,6 +35,12 @@ def validate(document: Dict[str, Any], schema: Dict[str, Any]) -> List[str]:
             problems.append(f"required field is empty: {field}")
         elif isinstance(document[field], str) and document[field].strip() == "":
             problems.append(f"required field is empty: {field}")
+    for field, rules in schema.get("properties", {}).items():
+        if field not in document or document[field] is None:
+            continue
+        expected = {"string": str, "object": dict}.get(rules.get("type"))
+        if expected and not isinstance(document[field], expected):
+            problems.append(f"wrong field type: {field}")
     return problems
 
 

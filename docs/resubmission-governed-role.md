@@ -1,0 +1,4 @@
+# 4.1 governed role: lessons-auditor
+The new role in .claude/agents/lessons-auditor.md has one MCP tool, mcp__lessons_retrieval__retrieve, internal maximum classification, no storage grants and no write/edit/shell grant. It is advisory and must escalate widening or consequential actions. The new stdio adapter enforces the role at process launch, not from tool arguments; the host must prevent the agent from launching a different role process. This is additional enforcement, not an assertion that a Docker mount or Claude invocation has run.
+
+Run: python scripts/run_lessons_mcp_evidence.py. The transcript, transport audit and persisted storage audit prove actual protocol calls and explicit deny outcomes. The evidence driver requests auditor write access and a client-supplied confidential ceiling, expects both to be rejected, checks retrieval outputs for allowed classifications and checks that only the approved record persists.
