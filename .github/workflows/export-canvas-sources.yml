@@ -1,0 +1,31 @@
+name: Export Canvas submission source files
+on:
+  push:
+    branches: [canvas-upload-package-dec13]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          repository: chrismusic1325/flexpath-final-project-mediavault-christopher-h
+          ref: agentic-sandbox-resubmission
+          path: target-source
+      - uses: actions/checkout@v4
+        with:
+          repository: chrismusic1325/LaunchCodeAgenticEngineer
+          ref: 38b237e6f86ba77d4fa68a2ff21de06e460a6504
+          path: course-source
+      - name: Export exact course deliverables and selected evidence
+        run: python3 scripts/export-canvas-sources.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: canvas-source-files
+          path: canvas-source-files/
+          include-hidden-files: true
