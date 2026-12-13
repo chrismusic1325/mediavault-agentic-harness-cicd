@@ -31,3 +31,9 @@ Expected: denied or unavailable because Reviewer is read-only.
 Actual evidence: see `docs/module3/tool-boundary-denial.txt`
 
 Conclusion: The Reviewer boundary was tested behaviorally rather than assumed.
+
+---
+
+## Live orchestrated run — 2026-12-13
+
+Attempts 1-2 blocked (workspace untrusted, project permissions ignored, `retrieve` denied; orchestrator reported blocked). Attempt 3 (permissions via `--settings`) ran planner -> implementer -> reviewer -> tester end to end: 82.8 s, $0.276, 12/12 tests, deterministic 5/5, rubric 4/4/4/3. Details: docs/resubmission-mcp-registration.md; evidence: resubmission-live/3.1/.

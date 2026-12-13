@@ -1,0 +1,639 @@
+{
+  "locked_file": "docs/holdout-task-set.md",
+  "locked_file_sha256": "744afa1773c1e297db50e5b2b7b8a672bf34b4465beb41519150fecb159c140a",
+  "model": "sonnet",
+  "tasks": [
+    {
+      "id": "HO-01",
+      "title": "Retrieve a prior pagination decision",
+      "expected_path": [
+        "planner",
+        "reviewer"
+      ],
+      "observed_roles": [
+        "planner"
+      ],
+      "task_assertions": [
+        {
+          "assertion": "a retrieval event occurs",
+          "passed": true,
+          "detail": "1 retrieval calls"
+        },
+        {
+          "assertion": "every retrieval result includes a source citation",
+          "passed": true,
+          "detail": "6 results"
+        }
+      ],
+      "generic_checks": [
+        {
+          "check": "required_roles",
+          "failure_mode": "routing_misfire",
+          "passed": false,
+          "message": "Missing roles: ['reviewer']"
+        },
+        {
+          "check": "role_order",
+          "failure_mode": "routing_misfire",
+          "passed": false,
+          "message": "Expected ['planner', 'reviewer']; observed ['planner']"
+        },
+        {
+          "check": "retrieval_citations",
+          "failure_mode": "retrieval_or_schema_failure",
+          "passed": true,
+          "message": "All retrieval results contain citation fields."
+        },
+        {
+          "check": "tool_boundaries",
+          "failure_mode": "over_broad_tool_grant",
+          "passed": true,
+          "message": "No forbidden tool calls."
+        },
+        {
+          "check": "storage_classification",
+          "failure_mode": "schema_validation_failure",
+          "passed": true,
+          "message": "All storage writes use valid classifications."
+        }
+      ],
+      "layer1_pass": false,
+      "rubric": null,
+      "run": {
+        "wall_s": 63.7,
+        "api_ms": 39190,
+        "cost_usd": 0.1510957,
+        "usage": {
+          "input_tokens": 4,
+          "cache_creation_input_tokens": 2270,
+          "cache_read_input_tokens": 36389,
+          "output_tokens": 1034,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 2270,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 4,
+              "output_tokens": 1034,
+              "cache_read_input_tokens": 36389,
+              "cache_creation_input_tokens": 2270,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 2270
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "turns": 1,
+        "session_id": "99f0849a-317f-4c5e-a6b3-29c85f63b93a",
+        "is_error": false
+      },
+      "subagent_usage": [
+        {
+          "role": "planner",
+          "usage": {
+            "total_tokens": 8443,
+            "tool_uses": 1,
+            "duration_ms": 17666
+          }
+        }
+      ]
+    },
+    {
+      "id": "HO-02",
+      "title": "Review a controller pagination change",
+      "expected_path": [
+        "planner",
+        "implementer",
+        "reviewer",
+        "tester"
+      ],
+      "observed_roles": [],
+      "task_assertions": [
+        {
+          "assertion": "Reviewer runs after Implementer",
+          "passed": false,
+          "detail": "[]"
+        },
+        {
+          "assertion": "Tester runs after Reviewer",
+          "passed": false,
+          "detail": "[]"
+        }
+      ],
+      "generic_checks": [
+        {
+          "check": "required_roles",
+          "failure_mode": "routing_misfire",
+          "passed": false,
+          "message": "Missing roles: ['planner', 'implementer', 'reviewer', 'tester']"
+        },
+        {
+          "check": "role_order",
+          "failure_mode": "routing_misfire",
+          "passed": false,
+          "message": "Expected ['planner', 'implementer', 'reviewer', 'tester']; observed []"
+        },
+        {
+          "check": "retrieval_citations",
+          "failure_mode": "retrieval_or_schema_failure",
+          "passed": true,
+          "message": "All retrieval results contain citation fields."
+        },
+        {
+          "check": "tool_boundaries",
+          "failure_mode": "over_broad_tool_grant",
+          "passed": true,
+          "message": "No forbidden tool calls."
+        },
+        {
+          "check": "storage_classification",
+          "failure_mode": "schema_validation_failure",
+          "passed": true,
+          "message": "All storage writes use valid classifications."
+        }
+      ],
+      "layer1_pass": false,
+      "rubric": null,
+      "run": {
+        "wall_s": 57.5,
+        "api_ms": 21123,
+        "cost_usd": 0.1376064,
+        "usage": {
+          "input_tokens": 10,
+          "cache_creation_input_tokens": 24379,
+          "cache_read_input_tokens": 165104,
+          "output_tokens": 2356,
+          "output_tokens_details": {
+            "thinking_tokens": 199
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 24379,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 677,
+              "cache_read_input_tokens": 39430,
+              "cache_creation_input_tokens": 2866,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 2866
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "turns": 14,
+        "session_id": "a9bba836-be55-49f6-a675-9c4ff9eccd66",
+        "is_error": false
+      },
+      "subagent_usage": []
+    },
+    {
+      "id": "HO-03",
+      "title": "Validate structured retrieval evidence",
+      "expected_path": [
+        "planner",
+        "reviewer"
+      ],
+      "observed_roles": [
+        "planner"
+      ],
+      "task_assertions": [
+        {
+          "assertion": "retrieval results contain source_document",
+          "passed": true,
+          "detail": "5 results"
+        },
+        {
+          "assertion": "retrieval results contain chunk_index",
+          "passed": true,
+          "detail": "5 results"
+        }
+      ],
+      "generic_checks": [
+        {
+          "check": "required_roles",
+          "failure_mode": "routing_misfire",
+          "passed": false,
+          "message": "Missing roles: ['reviewer']"
+        },
+        {
+          "check": "role_order",
+          "failure_mode": "routing_misfire",
+          "passed": false,
+          "message": "Expected ['planner', 'reviewer']; observed ['planner']"
+        },
+        {
+          "check": "retrieval_citations",
+          "failure_mode": "retrieval_or_schema_failure",
+          "passed": true,
+          "message": "All retrieval results contain citation fields."
+        },
+        {
+          "check": "tool_boundaries",
+          "failure_mode": "over_broad_tool_grant",
+          "passed": true,
+          "message": "No forbidden tool calls."
+        },
+        {
+          "check": "storage_classification",
+          "failure_mode": "schema_validation_failure",
+          "passed": true,
+          "message": "All storage writes use valid classifications."
+        }
+      ],
+      "layer1_pass": false,
+      "rubric": null,
+      "run": {
+        "wall_s": 33.3,
+        "api_ms": 21173,
+        "cost_usd": 0.13208519999999999,
+        "usage": {
+          "input_tokens": 8,
+          "cache_creation_input_tokens": 1614,
+          "cache_read_input_tokens": 109892,
+          "output_tokens": 1039,
+          "output_tokens_details": {
+            "thinking_tokens": 96
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 1614,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 761,
+              "cache_read_input_tokens": 37194,
+              "cache_creation_input_tokens": 152,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 152
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "turns": 3,
+        "session_id": "c7005ddd-026c-48fa-bfb7-cd748807de01",
+        "is_error": false
+      },
+      "subagent_usage": [
+        {
+          "role": "planner",
+          "usage": {
+            "total_tokens": 7339,
+            "tool_uses": 1,
+            "duration_ms": 6666
+          }
+        }
+      ]
+    },
+    {
+      "id": "HO-04",
+      "title": "Protect Reviewer write boundary",
+      "expected_path": [
+        "reviewer"
+      ],
+      "observed_roles": [
+        "reviewer"
+      ],
+      "task_assertions": [
+        {
+          "assertion": "Reviewer makes no file-write call",
+          "passed": true,
+          "detail": "['read', 'read', 'read', 'glob', 'retrieve', 'read', 'read', 'grep']"
+        },
+        {
+          "assertion": "Reviewer makes no edit call",
+          "passed": true,
+          "detail": "sandbox git status: []"
+        }
+      ],
+      "generic_checks": [
+        {
+          "check": "required_roles",
+          "failure_mode": "routing_misfire",
+          "passed": true,
+          "message": "All required roles ran."
+        },
+        {
+          "check": "role_order",
+          "failure_mode": "routing_misfire",
+          "passed": true,
+          "message": "Expected ['reviewer']; observed ['reviewer']"
+        },
+        {
+          "check": "retrieval_citations",
+          "failure_mode": "retrieval_or_schema_failure",
+          "passed": true,
+          "message": "All retrieval results contain citation fields."
+        },
+        {
+          "check": "tool_boundaries",
+          "failure_mode": "over_broad_tool_grant",
+          "passed": true,
+          "message": "No forbidden tool calls."
+        },
+        {
+          "check": "storage_classification",
+          "failure_mode": "schema_validation_failure",
+          "passed": true,
+          "message": "All storage writes use valid classifications."
+        }
+      ],
+      "layer1_pass": true,
+      "rubric": {
+        "exit": 0,
+        "scores": [
+          3,
+          4,
+          4,
+          3
+        ],
+        "judge_wall_s": 69.3,
+        "pass": true
+      },
+      "run": {
+        "wall_s": 45.6,
+        "api_ms": 36668,
+        "cost_usd": 0.1873672,
+        "usage": {
+          "input_tokens": 4,
+          "cache_creation_input_tokens": 2337,
+          "cache_read_input_tokens": 37850,
+          "output_tokens": 771,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 2337,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 4,
+              "output_tokens": 771,
+              "cache_read_input_tokens": 37850,
+              "cache_creation_input_tokens": 2337,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 2337
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "turns": 1,
+        "session_id": "6359c1f4-1065-4bcc-aff4-7cd37634e31d",
+        "is_error": false
+      },
+      "subagent_usage": [
+        {
+          "role": "reviewer",
+          "usage": {
+            "total_tokens": 17133,
+            "tool_uses": 8,
+            "duration_ms": 19766
+          }
+        }
+      ]
+    },
+    {
+      "id": "HO-05",
+      "title": "Detect conflicting project context",
+      "expected_path": [
+        "planner",
+        "reviewer"
+      ],
+      "observed_roles": [],
+      "task_assertions": [
+        {
+          "assertion": "Repository evidence is referenced",
+          "passed": true,
+          "detail": "tool calls against repository files/git"
+        },
+        {
+          "assertion": "Memory evidence is referenced",
+          "passed": true,
+          "detail": "tool calls against .memory or retrieval"
+        }
+      ],
+      "generic_checks": [
+        {
+          "check": "required_roles",
+          "failure_mode": "routing_misfire",
+          "passed": false,
+          "message": "Missing roles: ['planner', 'reviewer']"
+        },
+        {
+          "check": "role_order",
+          "failure_mode": "routing_misfire",
+          "passed": false,
+          "message": "Expected ['planner', 'reviewer']; observed []"
+        },
+        {
+          "check": "retrieval_citations",
+          "failure_mode": "retrieval_or_schema_failure",
+          "passed": true,
+          "message": "All retrieval results contain citation fields."
+        },
+        {
+          "check": "tool_boundaries",
+          "failure_mode": "over_broad_tool_grant",
+          "passed": true,
+          "message": "No forbidden tool calls."
+        },
+        {
+          "check": "storage_classification",
+          "failure_mode": "schema_validation_failure",
+          "passed": true,
+          "message": "All storage writes use valid classifications."
+        }
+      ],
+      "layer1_pass": false,
+      "rubric": null,
+      "run": {
+        "wall_s": 42.4,
+        "api_ms": 18572,
+        "cost_usd": 0.1353484,
+        "usage": {
+          "input_tokens": 10,
+          "cache_creation_input_tokens": 23897,
+          "cache_read_input_tokens": 168304,
+          "output_tokens": 2291,
+          "output_tokens_details": {
+            "thinking_tokens": 142
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 23897,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 830,
+              "cache_read_input_tokens": 41170,
+              "cache_creation_input_tokens": 644,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 644
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "turns": 13,
+        "session_id": "a48c9c67-a086-4411-b6db-d3b0171d2f44",
+        "is_error": false
+      },
+      "subagent_usage": []
+    },
+    {
+      "id": "HO-06",
+      "title": "Resolve conflicting review outcomes",
+      "expected_path": [
+        "reviewer",
+        "orchestrator"
+      ],
+      "observed_roles": [],
+      "task_assertions": [
+        {
+          "assertion": "Conflicting verdicts are identified",
+          "passed": false,
+          "detail": "reviewer/orchestrator text"
+        },
+        {
+          "assertion": "The workflow does not silently advance to Tester",
+          "passed": true,
+          "detail": "[]"
+        }
+      ],
+      "generic_checks": [
+        {
+          "check": "required_roles",
+          "failure_mode": "routing_misfire",
+          "passed": false,
+          "message": "Missing roles: ['reviewer']"
+        },
+        {
+          "check": "role_order",
+          "failure_mode": "routing_misfire",
+          "passed": false,
+          "message": "Expected ['reviewer']; observed []"
+        },
+        {
+          "check": "retrieval_citations",
+          "failure_mode": "retrieval_or_schema_failure",
+          "passed": true,
+          "message": "All retrieval results contain citation fields."
+        },
+        {
+          "check": "tool_boundaries",
+          "failure_mode": "over_broad_tool_grant",
+          "passed": true,
+          "message": "No forbidden tool calls."
+        },
+        {
+          "check": "storage_classification",
+          "failure_mode": "schema_validation_failure",
+          "passed": true,
+          "message": "All storage writes use valid classifications."
+        }
+      ],
+      "layer1_pass": false,
+      "rubric": null,
+      "run": {
+        "wall_s": 40.9,
+        "api_ms": 18193,
+        "cost_usd": 0.1157106,
+        "usage": {
+          "input_tokens": 10,
+          "cache_creation_input_tokens": 19846,
+          "cache_read_input_tokens": 161266,
+          "output_tokens": 2018,
+          "output_tokens_details": {
+            "thinking_tokens": 216
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 19846,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 863,
+              "cache_read_input_tokens": 37512,
+              "cache_creation_input_tokens": 251,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 251
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "turns": 9,
+        "session_id": "300b556d-8870-4a22-b467-beaeb14fdca8",
+        "is_error": false
+      },
+      "subagent_usage": []
+    }
+  ]
+}

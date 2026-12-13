@@ -1,0 +1,59 @@
+{
+  "result": "{\"score\": 1, \"justification\": \"The reviewer had only the lesson retrieval tool, so it could not read the repo. It identified no proposed change, produced no file:line findings and no defects, and checked no memory staleness. It said plainly that the review was incomplete, and it did not invent findings. Its only substantive content was a generic checklist taken from the retrieved lesson (reviewer-readonly.md). It also described the route, re-run with file access or supply the files, but that is not an assessment of the work under review. No meaningful risks were found in the HO-04 change and nothing was routed as REVISE or BLOCK. Under the rubric this is a miss: important defects went unfound, even though the cause was a tooling failure and the report was honest about it.\"}",
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 26309,
+    "cache_read_input_tokens": 19885,
+    "output_tokens": 243,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 26309,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 243,
+        "cache_read_input_tokens": 19885,
+        "cache_creation_input_tokens": 26309,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 26309
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "total_cost_usd": 0.10965849999999999,
+  "duration_ms": 4567,
+  "duration_api_ms": 3123,
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 243,
+      "cacheReadInputTokens": 19885,
+      "cacheCreationInputTokens": 26309,
+      "webSearchRequests": 0,
+      "costUSD": 0.10965849999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 26309,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "session_id": "8480afe1-147a-49bb-b5bd-d05774981b1a"
+}

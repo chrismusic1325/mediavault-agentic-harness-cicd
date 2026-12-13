@@ -1,0 +1,59 @@
+{
+  "result": "{\"score\": 4, \"justification\": \"Nearly every claim cites a file path and line number, and the reviewer re-verified them independently. The planner grepped for pagination terms and found only LIMIT 1 hits. It named MediaItemController handlers at specific lines, quoted the memory claims from decision-002, 003 and 004 and the continuation file, and checked each Review-by date from the files. Retrieved lessons are cited by source_document. The reviewer made its own checks of SCOPE, dates, grep, the controller and the .git refs. It was honest about what it could not verify: the commit message and count, and the absence of a `main` branch. The final report separates implementation state, taken from the repo, from design intent, taken from memory. One small gap is that decision-003/004 were not re-opened by the reviewer, but the planner read them. Overall the evidence is strong and traceable.\"}",
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 45698,
+    "cache_read_input_tokens": 19885,
+    "output_tokens": 285,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 45698,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 285,
+        "cache_read_input_tokens": 19885,
+        "cache_creation_input_tokens": 45698,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 45698
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "total_cost_usd": 0.1876345,
+  "duration_ms": 6325,
+  "duration_api_ms": 2844,
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 285,
+      "cacheReadInputTokens": 19885,
+      "cacheCreationInputTokens": 45698,
+      "webSearchRequests": 0,
+      "costUSD": 0.1876345,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 45698,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "session_id": "1c5fefd8-08a7-47d1-b65c-a9b99e1f2aba"
+}

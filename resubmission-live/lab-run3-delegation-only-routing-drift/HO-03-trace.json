@@ -1,0 +1,89 @@
+{
+  "expected_path": [
+    "planner",
+    "reviewer"
+  ],
+  "events": [
+    {
+      "type": "subagent",
+      "role": "planner",
+      "agent": "lessons-planner",
+      "tool_use_id": "toolu_019D2baVSNYTBsyjNPbYBBen",
+      "handoff_prompt": "Use the lessons retrieval tool (mcp__lessons_retrieval__retrieve) to find the MediaVault lesson describing stable SQL pagination (e.g., deterministic ordering, tie-breaker columns, keyset/cursor pagination). Return: the lesson's key content, and the exact source citation (entry ID/title/path/date, whatever the retrieval result provides), quoted verbatim from the tool output. Do not invent any fields; if nothing matches, say so. Also note any structured metadata fields returned (e.g., permissions, review-by dates) and flag if anything looks expired or restricted. Do not modify any files.",
+      "result_text": "**Best match: `stable-pagination-sql.md`** (score 0.95, method tfidf-cosine)\n\n**Citation, verbatim from the tool output:**\n- name: `stable-pagination-sql.md`\n- source_document: `.memory/reference/lessons/stable-pagination-sql.md`\n- project: `proj-lessons`\n- classification: `internal`\n- chunk_index: 0\n\n**Key content, verbatim:**\n- Title: \"Stable and Bounded SQL Pagination\"\n- What happened: \"Pagination needed deterministic ordering and protection from excessively large page sizes.\"\n- What was learned: \"Use parameterized `LIMIT ? OFFSET ?`, cap requested page size with `MAX_PAGE_SIZE = 100`, compute large offsets safely, and use `id` as a secondary deterministic sort key when the primary sort field is not unique.\"\n- Future application: \"Keep pagination values parameterized, preserve deterministic sorting, and test the maximum-page-size behavior rather than relying only on controller logic.\"\n\n**Mismatch with your query:** The lesson covers deterministic ordering with an `id` tie-breaker. It recommends `LIMIT ? OFFSET ?` (offset pagination). It says nothing about keyset or cursor pagination, so no retrieved lesson covers that.\n\n**Related lessons returned** (all `proj-lessons`, `internal`, under `.memory/reference/lessons/`):\n- `pagination-contract.md` (0.63): keep the plain-array response, and make `page` and `size` optional.\n- `pagination-validation.md` (0.63): `page` is zero-based. Reject `page < 0` and `size < 1`. Return HTTP 400 if only one of the two is supplied.\n- `controller-http-testing.md` (0.62): assert `BAD_REQUEST` and the exact DAO arguments, and check the DAO is not called on invalid input.\n- `repository-authority.md` (0.62): memory claimed DAO pagination was implemented, but `main` lacked it. Compare memory against the repository and report any disagreement.\n\n**Metadata and flags:**\n- The only structured fields returned are name, classification, project, score, method, source_document and chunk_index.\n- No review-by date, permissions, or entry ID/date was returned, so I can't say whether anything is expired. I did not invent those fields.\n- Nothing is restricted. Every result is classified `internal`.\n- The sources sit under `.memory/reference/`, which CLAUDE.md treats as read-only background material. I did not read the files directly or modify anything.",
+      "usage": {
+        "total_tokens": 7627,
+        "tool_uses": 1,
+        "duration_ms": 9568
+      },
+      "status": "completed"
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "retrieve",
+      "full_tool": "mcp__lessons_retrieval__retrieve",
+      "args": {
+        "query": "stable SQL pagination deterministic ordering tie-breaker keyset cursor pagination",
+        "top_k": 5
+      },
+      "is_error": false,
+      "result": {
+        "results": [
+          {
+            "name": "stable-pagination-sql.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Stable and Bounded SQL Pagination\n\n## What happened\n\nPagination needed deterministic ordering and protection from excessively large\npage sizes.\n\n## What was learned\n\nUse parameterized `LIMIT ? OFFSET ?`, cap requested page size with\n`MAX_PAGE_SIZE = 100`, compute large offsets safely, and use `id` as a\nsecondary deterministic sort key when the primary sort field is not unique.\n\n## Future application\n\nKeep pagination values parameterized, preserve deterministic sorting, and test\nthe maximum-page-size behavior rather than relying only on controller logic.",
+            "score": 0.95,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/stable-pagination-sql.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "pagination-contract.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Preserve the Plain-Array Pagination Contract\n\n## What happened\n\nMediaVault needed server-side pagination, but existing consumers expected a\nplain JSON array response.\n\n## What was learned\n\nPagination can be introduced incrementally with optional `page` and `size`\nparameters without immediately replacing the response with a page envelope.\n\n## Future application\n\nWhen controller pagination is implemented, preserve full-list behavior when\nboth parameters are omitted and keep the existing plain-array response until a\ndeliberate API-contract revision is approved.",
+            "score": 0.63,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/pagination-contract.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "pagination-validation.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Validate Pagination at the Controller Boundary\n\n## What happened\n\nThe pagination design needed an explicit rule for incomplete and invalid\n`page` and `size` parameters.\n\n## What was learned\n\nPagination input should be rejected at the HTTP/controller boundary before an\ninvalid request reaches the DAO.\n\n## Future application\n\nTreat `page` as zero-based. Reject `page < 0`, reject `size < 1`, and return\nHTTP 400 when only one of `page` or `size` is supplied. Tests should also\nverify that the DAO is not called for invalid input.",
+            "score": 0.63,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/pagination-validation.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "controller-http-testing.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Controller Tests Must Prove the HTTP Contract\n\n## What happened\n\nThe pagination review found that checking only whether an exception occurred\ncould not prove whether invalid pagination produced HTTP 400 rather than\nanother error status.\n\n## What was learned\n\nTests should verify externally observable behavior, not just that something\nfailed internally.\n\n## Future application\n\nController pagination tests should assert `BAD_REQUEST` for invalid parameters,\nverify exact DAO arguments for valid requests, and prove the DAO is never\ncalled when validation fails.",
+            "score": 0.62,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/controller-http-testing.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "repository-authority.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Repository State Is the Implementation Authority\n\n## What happened\n\nDuring pagination planning, persistent memory described DAO pagination support\nas already implemented, but the current `main` branch did not contain the\npagination overload, `MAX_PAGE_SIZE`, or parameterized LIMIT/OFFSET behavior.\n\n## What was learned\n\nPersistent memory records intent and continuity, but current source code,\ntests, configuration, and Git state determine what is actually implemented.\n\n## Future application\n\nBefore planning from a status-oriented memory entry, compare its claim with the\ncurrent repository. When they disagree, report the disagreement rather than\nsilently assuming either source is correct.",
+            "score": 0.62,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/repository-authority.md",
+            "chunk_index": 0
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": "Built from actual claude stream-json events (live orchestrator + subagents + MCP stdio servers).",
+  "final": "The lesson is **\"Stable and Bounded SQL Pagination\"**.\n\n**Source:** `.memory/reference/lessons/stable-pagination-sql.md`\n- Project: `proj-lessons`\n- Classification: `internal`\n- Chunk index: 0\n- Retrieval score: 0.95 (tfidf-cosine)\n\n**What it says:**\n- **What happened:** \"Pagination needed deterministic ordering and protection from excessively large page sizes.\"\n- **What was learned:** \"Use parameterized `LIMIT ? OFFSET ?`, cap requested page size with `MAX_PAGE_SIZE = 100`, compute large offsets safely, and use `id` as a secondary deterministic sort key when the primary sort field is not unique.\"\n- **Future application:** \"Keep pagination values parameterized, preserve deterministic sorting, and test the maximum-page-size behavior rather than relying only on controller logic.\"\n\n**Caveats:**\n- The lesson covers offset pagination with an `id` tie-breaker. It says nothing about keyset or cursor pagination.\n- The retrieval returned no review-by date, entry ID or entry date. I can't say whether the entry is current, and I haven't checked the file itself.\n- Related lessons were also returned: `pagination-contract.md`, `pagination-validation.md`, `controller-http-testing.md` and `repository-authority.md`.\n- `repository-authority.md` records a case where memory said DAO pagination was implemented but `main` lacked it. Check the current code before relying on this lesson."
+}

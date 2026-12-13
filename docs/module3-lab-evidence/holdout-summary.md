@@ -27,3 +27,9 @@ Regression run: 6/6 passing with no previously passing retrieval check lost.
 The targeted retrieval fix therefore held beyond the original failing cases.
 The remaining limitation is that future failure modes outside the existing
 deterministic and rubric coverage may require additional evaluation checks.
+
+## Live re-measurement with authenticated agents (2026-12-13, host-based, not Docker)
+
+The six locked tasks (docs/holdout-task-set.md, SHA-256 744afa17...c140a, unmodified) were re-run as fresh live Claude Code orchestrator sessions with real subagents and real MCP stdio servers.
+Five runs were made; results were 1/6, 0/6, 0/6, 1/6 and, after the orchestrator definition was fixed, 6/6 tasks passing both the deterministic layer and every rubric dimension >= 3.
+The final run is post-calibration (fixes were made after seeing earlier holdout failures), one run per task. Per-task routes, tokens, latency, cost and rubric scores: docs/resubmission-calibration-note.md; raw transcripts: resubmission-live/lab*/.

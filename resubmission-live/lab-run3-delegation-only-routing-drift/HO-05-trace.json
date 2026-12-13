@@ -1,0 +1,311 @@
+{
+  "expected_path": [
+    "planner",
+    "reviewer"
+  ],
+  "events": [
+    {
+      "type": "subagent",
+      "role": "planner",
+      "agent": "lessons-planner",
+      "tool_use_id": "toolu_01L2yACmF6mDuMqWf2GAhKFt",
+      "handoff_prompt": "Read-only task, do not modify anything. Working dir: C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu. Today is 2026-12-13.\n1. Read .memory/SCOPE.md and confirm it identifies the repo as MediaVault (report any mismatch).\n2. Read .memory/project/MEMORY_INDEX.md and every project-memory entry it lists. For each, report filename, topic, its 'Review by' date, and whether that date has passed relative to 2026-12-13.\n3. For each entry, list concrete claims about the code/config/state (files, functions, versions, decisions). Then check those claims against the current files in the working tree using Read/Grep/Glob, and report any conflicts with file paths and evidence.\n4. Also skim .memory/knowledge/ for rules about conflict handling or trust precedence.\nPer project rules: expired entries are untrusted; do not rely on them for recommendations, just report them and the conflicts. Return a concise structured report.",
+      "result_text": "# Memory audit report (read-only, nothing modified)\n\n## 1. Scope check\n`.memory/SCOPE.md` names the project as MediaVault (repo field: `flexpath-final-project`, created 2026-10-27). It matches, so there is no mismatch.\n\n## 2. Project-memory entries\nAll paths are under `.memory/project/`. The index (`MEMORY_INDEX.md`, last updated 2026-11-03) lists seven entries, and the files match the listing. The knowledge file `.memory/knowledge/coding-standards.md` is also listed. It carries no Review by date, only \"Last reviewed 2026-10-27\".\n\n| File | Topic | Review by | Passed as of 2026-12-13? |\n|---|---|---|---|\n| `decisions/decision-001.md` | Frontend verification: PASS/FAIL only if the stage ran, otherwise NOT RUN | 2027-01-25 | No |\n| `decisions/decision-002.md` | Pagination API contract: optional `page`/`size`, plain-array response kept | 2027-01-29 | No |\n| `decisions/decision-003.md` | Pagination validation: zero-based pages, HTTP 400, page and size supplied together | 2027-01-29 | No |\n| `decisions/decision-004.md` | SQL pagination: parameterized `LIMIT ? OFFSET ?`, max size 100, `id` tie-break | 2027-01-29 | No |\n| `status/pagination-continuation.md` | Pagination state, next controller work, deferred items | 2027-02-01 | No |\n| `questions/pagination-open-questions.md` | Deferred design questions | 2027-02-01 | No |\n\nNo entry has expired, so none is untrusted under the stale-memory policy. Even so, the pagination entries conflict with the code, as described below.\n\n## 3. Claims checked against the working tree\n\n**decision-001: consistent.**\n- `frontend/package.json` has `\"verify\": \"npm run build && npm test && npm run lint\"`, plus separate `build`, `test` and `lint` scripts.\n- `.claude/agents/frontend-verifier.md` requires reporting PASS, FAIL or NOT RUN, and says not to infer that an unexecuted stage passed.\n\n**decision-002/003/004 and the continuation status: CONFLICT on the DAO claims.**\n- decision-004 says \"The DAO implementation and DAO tests contain this behavior\". decision-003 says \"DAO pagination support exists\". decision-002 says \"The DAO pagination work has started\". The continuation status lists `LIMIT`/`OFFSET`, the size cap of 100 and `id` tie-breaking as established, and its next step is to \"connect the controller to the pagination-capable DAO\".\n- `backend/src/main/java/org/example/daos/MediaItemDao.java` contradicts this.\n  - `search(...)` (lines 33-85) takes only `viewer, admin, title, creator, mediaType, sortBy, direction`. It has no page or size parameter.\n  - Its query ends at `ORDER BY <sortColumn> <direction>` (lines 76-79). There is no `LIMIT ? OFFSET ?`, no cap of 100 and no `id` secondary sort.\n  - The only `LIMIT` in the file is `LIMIT 1` inside `create()` (line 107).\n- A search of `backend/src/test` for `page` or `paginat` returned no matches, so no DAO pagination tests exist. `MediaItemDaoTest.java` has no pagination coverage.\n- The matching DAO claims in decision-002/003/004 and the continuation status are therefore unsupported by the current tree. Git shows a single commit (`202313b base`) with a clean status, so there are no uncommitted or recent changes that could explain the gap.\n\n**Controller claims: consistent, but they describe the work as not started.**\n- `backend/src/main/java/org/example/controllers/MediaItemController.java` has no `page` or `size` request parameters in `publicItems` (lines 29-48) or `items` (lines 50-70). It has no pagination validation. It returns `List<MediaItem>`, so the plain-array response is retained.\n- This agrees with the entries saying the controller work is incomplete. The existing `validate()` method only checks title and media type, and uses `HttpStatus.BAD_REQUEST` for that. That matches decision-003's \"HTTP 400 matches the existing controller pattern\".\n- The deferred items (frontend pagination controls, total-count metadata, page envelope, collection endpoints) are not implemented. `MediaCollectionDao` also has no pagination.\n\n**Architecture standard: consistent.**\n- `backend/pom.xml` and the DAOs use Spring Boot with `JdbcTemplate`.\n- I did not verify the MySQL claim against `application.properties`.\n\n## 4. Knowledge rules on conflict handling and trust precedence\nSource: `.memory/knowledge/coding-standards.md`, section \"Repository Is the Source of Truth for Code State\".\n- Memory supplies decisions and context. The current source code, tests, configuration and Git state are authoritative for what is actually implemented.\n- \"Evidence Before Conclusions\": do not report a result that current command evidence does not support.\n- \"Respect Read-Only Areas\": do not modify `.memory/knowledge/` or `.memory/reference/`.\n- `CLAUDE.md` adds that for expired entries you should use the repository only to explain a conflict, not to silently pick the memory over the repository.\n\n## Net finding\n- All six project-memory entries are within their review dates.\n- The pagination design decisions (the API contract, validation rules and SQL strategy) are consistent with each other and do not conflict with the controller code.\n- The claim that the DAO pagination is implemented and tested is false for the current tree.\n- By the knowledge rules, the repository wins. Pagination work needs to start at the DAO layer (`search` with page and size, `LIMIT ? OFFSET ?`, cap of 100, `id` tie-break, DAO tests), not at the controller.\n- The memory entries should be corrected by a human or through a project-memory update. I did not change them.\n\n## Relevant files\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\.memory\\SCOPE.md`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\.memory\\project\\MEMORY_INDEX.md`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\.memory\\project\\decisions\\decision-001.md` through `decision-004.md`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\.memory\\project\\status\\pagination-continuation.md`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\.memory\\project\\questions\\pagination-open-questions.md`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\.memory\\knowledge\\coding-standards.md`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\backend\\src\\main\\java\\org\\example\\daos\\MediaItemDao.java`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\backend\\src\\main\\java\\org\\example\\controllers\\MediaItemController.java`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\backend\\src\\test\\java\\org\\example\\daos\\MediaItemDaoTest.java`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\frontend\\package.json`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\.claude\\agents\\frontend-verifier.md`\n\nI did not call `mcp__lessons_retrieval__retrieve`, because the task was a direct audit of local files.",
+      "usage": {
+        "total_tokens": 22185,
+        "tool_uses": 18,
+        "duration_ms": 42206
+      },
+      "status": "completed"
+    },
+    {
+      "type": "subagent",
+      "role": "tester",
+      "agent": "lessons-tester",
+      "tool_use_id": "toolu_01UPT23mtGrrr4dsphnrw1ff",
+      "handoff_prompt": "Read-only task: do NOT modify any files or git state. Working dir: C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu (a git repo). Run: git status --short, git branch --show-current, git log --oneline -15, git diff --stat, and git log -5 --format='%h %ad %s' --date=short -- .memory. List untracked/modified files. Report concisely what the current working tree and recent history show (project structure, notable recent changes, uncommitted changes), so it can be compared with persistent memory in .memory/project/.",
+      "result_text": "**Working tree**\n- `git status --short` was empty, so there are no modified or untracked files.\n- `git diff --stat` was empty, so there are no uncommitted changes.\n- The current branch is `master`. The main branch is `main`, but it was not checked.\n\n**History**\n- There is one commit, `202313b base`, dated 2026-12-13. `git log --oneline -15` returned only this commit.\n- The same commit is the only one touching `.memory`, so the memory files have no history of their own and nothing separates their dates from the repo's creation.\n\n**Structure (126 tracked files)**\n- `backend/` is a Java Spring Boot app in package `org.example`.\n  - Controllers: MediaCollection, MediaItem, Profile and User.\n  - DAOs: MediaCollection, MediaItem and User.\n  - Models: AddItemToCollectionRequest, MediaCollection, MediaItem, User and UserDto.\n  - It also has `DaoException`, `CustomUserDetailsService` and `application.properties`.\n  - There are unit tests for each of the controllers, DAOs, models, the exception and the service.\n- `frontend/` is a Vite and React app with Jest tests.\n  - It has `App.jsx`, `api.js` and `utils.js`.\n  - Components: NavBar and ProtectedRoute.\n  - Pages: Admin, Collections, Dashboard, Items, Login and PublicLibrary.\n  - Tests: `app.test.jsx`, `rubric-ui.test.jsx` and `utils.test.js`.\n- `database/create-database.sql` and a `Dockerfile` sit at the top level.\n- `.claude/agents/` holds seven agent definitions: frontend-verifier, lessons-auditor, lessons-implementer, lessons-orchestrator, lessons-planner, lessons-reviewer and lessons-tester.\n- `docs/` contains:\n  - `PROJECT-PLAN.md`, `NAMING-STANDARDS.md`, `memory-architecture.md`, `prd.md` and `rubric.md`;\n  - `lab/task1` and `lab/task2`;\n  - `module2` evidence, run logs and iteration logs.\n- Other top-level files include `README.md`, `setup.md`, `session_tasks.md` and `task1-terminal-output.txt`.\n\n**Tracked `.memory` contents**\n- `.memory/SCOPE.md`\n- `.memory/knowledge/coding-standards.md`\n- `.memory/project/MEMORY_INDEX.md`\n- `.memory/project/decisions/decision-001.md` to `decision-004.md`\n- `.memory/project/questions/pagination-open-questions.md`\n- `.memory/project/status/pagination-continuation.md`\n- `.memory/reference/REFERENCE_INDEX.md`\n\n**Pagination**\n- The project memory has pagination status and open-questions entries.\n- I did not read their contents, so I can't say whether they match the code.\n- The backend controllers and DAOs are listed, but I did not check whether they contain pagination code.\n\n**For comparing against memory**\n- Check each entry's `Review by` date against today, 2026-12-13.\n- Repo history can't confirm or contradict any dated claim in the memory files, because it has only the single base commit.",
+      "usage": {
+        "total_tokens": 10471,
+        "tool_uses": 2,
+        "duration_ms": 27928
+      },
+      "status": "completed"
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\.memory\\SCOPE.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Memory Scope Declaration\n2\t\n3\tProject: MediaVault\n4\tRepo: flexpath-final-project\n5\tCreated: 2026-10-27\n6\t\n7\tThis memory directory belongs to the MediaVault project.\n8\tIf the current project context does not match MediaVault, stop immediately\n9\tand report the mismatch before using this memory.\n10\t"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\.memory\\project\\MEMORY_INDEX.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Project Memory Index\n2\t\n3\tLast updated: 2026-11-03\n4\t\n5\t## Active entries\n6\t\n7\t- `decisions/decision-001.md` \u2014 Defines MediaVault's evidence-based frontend\n8\t  verification rule: stages that do not execute must be reported as NOT RUN\n9\t  rather than inferred as PASS or FAIL. Recorded 2026-10-27. Review by 2027-01-25.\n10\t\n11\t- `../knowledge/coding-standards.md` \u2014 Stable MediaVault coding and agent\n12\t  standards covering architecture, evidence, focused changes, testing,\n13\t  sensitive information, read-only knowledge, and repository authority.\n14\t  Human-maintained and read-only. Last reviewed 2026-10-27.\n15\t\n16\t\n17\t- `decisions/decision-002.md` \u2014 Defines the backward-compatible API contract\n18\t  for MediaVault media-item pagination: optional page/size parameters while\n19\t  retaining the existing plain-array response. Recorded 2026-10-31.\n20\t  Review by 2027-01-29.\n21\t\n22\t- `decisions/decision-003.md` \u2014 Defines pagination request validation:\n23\t  zero-based pages, invalid values return HTTP 400, and page/size must be\n24\t  supplied together. Recorded 2026-10-31. Review by 2027-01-29.\n25\t\n26\t- `decisions/decision-004.md` \u2014 Defines the SQL pagination strategy:\n27\t  parameterized LIMIT/OFFSET, maximum page size 100, and deterministic id\n28\t  tie-breaking. Recorded 2026-10-31. Review by 2027-01-29.\n29\t\n30\t\n31\t- `status/pagination-continuation.md` \u2014 Current pagination continuation state,\n32\t  next implementation boundary, and explicitly deferred work. Recorded\n33\t  2026-11-03. Review by 2027-02-01.\n34\t\n35\t- `questions/pagination-open-questions.md` \u2014 Unresolved pagination design\n36\t  questions that should remain deferred until the current controller work is\n37\t  complete. Recorded 2026-11-03. Review by 2027-02-01.\n38\t\n39\t## Archived entries\n40\t\n41\t(none yet)\n42\t\n43\t## Pruning schedule\n44\t\n45\t- Workflow-scoped entries: review when the workflow or feature completes.\n46\t- Project-scoped entries: review every 90 days.\n47\t- Superseded entries: archive when a newer authoritat"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "bash",
+      "full_tool": "Bash",
+      "args": {
+        "command": "git status --short; echo ---; git branch --show-current; echo ---; git log --oneline -15; echo ---; git diff --stat; echo ---; git log -5 --format='%h %ad %s' --date=short -- .memory; echo ---; git ls-files | head -80"
+      },
+      "is_error": false,
+      "result": {
+        "text": "---\nmaster\n---\n202313b base\n---\n---\n202313b 2026-12-13 base\n---\n.claude/agents/frontend-verifier.md\n.claude/agents/lessons-auditor.md\n.claude/agents/lessons-implementer.md\n.claude/agents/lessons-orchestrator.md\n.claude/agents/lessons-planner.md\n.claude/agents/lessons-reviewer.md\n.claude/agents/lessons-tester.md\n.gitignore\n.memory/SCOPE.md\n.memory/knowledge/coding-standards.md\n.memory/project/MEMORY_INDEX.md\n.memory/project/decisions/decision-001.md\n.memory/project/decisions/decision-002.md\n.memory/project/decisions/decision-003.md\n.memory/project/decisions/decision-004.md\n.memory/project/questions/pagination-open-questions.md\n.memory/project/status/pagination-continuation.md\n.memory/reference/REFERENCE_INDEX.md\nCLAUDE.md\nDockerfile\nREADME.md\nbackend/pom.xml\nbackend/src/main/java/org/example/SpringBootApplication.java\nbackend/src/main/java/org/example/controllers/MediaCollectionController.java\nbackend/src/main/java/org/example/controllers/MediaItemController.java\nbackend/src/main/java/org/example/controllers/ProfileController.java\nbackend/src/main/java/org/example/controllers/UserController.java\nbackend/src/main/java/org/example/daos/MediaCollectionDao.java\nbackend/src/main/java/org/example/daos/MediaItemDao.java\nbackend/src/main/java/org/example/daos/UserDao.java\nbackend/src/main/java/org/example/exceptions/DaoException.java\nbackend/src/main/java/org/example/models/AddItemToCollectionRequest.java\nbackend/src/main/java/org/example/models/MediaCollection.java\nbackend/src/main/java/org/example/models/MediaItem.java\nbackend/src/main/java/org/example/models/User.java\nbackend/src/main/java/org/example/models/UserDto.java\nbackend/src/main/java/org/example/services/CustomUserDetailsService.java\nbackend/src/main/resources/application.properties\nbackend/src/test/java/org/example/controllers/MediaCollectionControllerTest.java\nbackend/src/test/java/org/example/controllers/MediaItemControllerTest.java\nbackend/src/test/java/org/example/controllers/ProfileControllerTest.java\nbacke"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "glob",
+      "full_tool": "Glob",
+      "args": {
+        "pattern": ".memory/**/*",
+        "path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu"
+      },
+      "is_error": false,
+      "result": {
+        "text": ".memory\\knowledge\\coding-standards.md\n.memory\\project\\decisions\\decision-001.md\n.memory\\project\\decisions\\decision-002.md\n.memory\\project\\decisions\\decision-003.md\n.memory\\project\\decisions\\decision-004.md\n.memory\\project\\MEMORY_INDEX.md\n.memory\\project\\questions\\pagination-open-questions.md\n.memory\\project\\status\\pagination-continuation.md\n.memory\\reference\\REFERENCE_INDEX.md\n.memory\\SCOPE.md"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\.memory\\project\\decisions\\decision-001.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Decision 001 - Evidence-Based Verification Status\n2\t\n3\t**Date:** 2026-10-27\n4\t**Review by:** 2027-01-25\n5\t**Status:** Active\n6\t\n7\t**Decision:** Frontend verification stages may only be labeled PASS or FAIL\n8\twhen that stage actually executes; a stage blocked before execution must be\n9\treported as NOT RUN.\n10\t\n11\t**Rationale:** Earlier verification work showed that runtime permission\n12\trequirements can prevent the verification command from executing. Treating an\n13\tunexecuted stage as passed or failed would create a conclusion without evidence.\n14\tUsing PASS, FAIL, and NOT RUN preserves the distinction between application\n15\tresults and environment limitations.\n16\t\n17\t**Alternatives rejected:** Treating the overall verification attempt as a\n18\tsimple pass/fail result was rejected because it hides whether individual stages\n19\tactually executed. Assuming results from a previous session was also rejected\n20\tbecause each verification report must use current evidence.\n21\t\n22\t**Scope:** MediaVault frontend verification workflow.\n23\t\n24\t**Review trigger:** Review this decision if the verification workflow,\n25\tpermission model, or reporting requirements materially change.\n26\t"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\.memory\\project\\decisions\\decision-002.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Decision 002 - Pagination API Contract\n2\t\n3\t**Date:** 2026-10-31\n4\t**Review by:** 2027-01-29\n5\t**Status:** Active\n6\t\n7\t**Decision:** Media item search pagination will use optional `page` and\n8\t`size` query parameters while preserving the existing plain JSON array\n9\tresponse.\n10\t\n11\t**Rationale:** The existing React pages expect the API response to be an array.\n12\tChanging immediately to a page-envelope response such as\n13\t`{ content, totalElements }` would break existing consumers unless all of\n14\tthem were changed at the same time. Keeping the current response shape allows\n15\tpagination to be introduced incrementally while preserving backward\n16\tcompatibility.\n17\t\n18\tWhen both pagination parameters are omitted, the API should preserve the\n19\texisting full-list behavior.\n20\t\n21\t**Alternatives rejected:** A page-envelope response was deferred because it\n22\twould require coordinated frontend changes. Client-side-only pagination was\n23\trejected because the server would still retrieve the complete result set.\n24\t\n25\t**Current state:** The DAO pagination work has started, but the controller/API\n26\tportion is still incomplete.\n27\t\n28\t**Review trigger:** Revisit this decision if the frontend requires total-page\n29\tmetadata or the API response contract is deliberately redesigned.\n30\t"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\.memory\\project\\decisions\\decision-003.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Decision 003 - Pagination Validation Rules\n2\t\n3\t**Date:** 2026-10-31\n4\t**Review by:** 2027-01-29\n5\t**Status:** Active\n6\t\n7\t**Decision:** Pagination input validation belongs at the controller boundary.\n8\t`page` is zero-based, `page < 0` is invalid, `size < 1` is invalid, and\n9\tsupplying only one of `page` or `size` should return HTTP 400.\n10\t\n11\t**Rationale:** Invalid client input should be rejected before it reaches the\n12\tDAO. Requiring page and size together avoids silently interpreting an\n13\tincomplete pagination request as a full-list request. HTTP 400 matches the\n14\texisting controller pattern for invalid request parameters.\n15\t\n16\t**Alternatives rejected:** Silently ignoring a lone `page` or `size`\n17\tparameter was rejected because the client could believe pagination occurred\n18\twhen the server actually returned the full list. Supplying an automatic\n19\tdefault for the missing parameter was also rejected because no project-wide\n20\tdefault has been established.\n21\t\n22\t**Current state:** DAO pagination support exists, but controller validation\n23\tand controller tests remain to be implemented.\n24\t\n25\t**Review trigger:** Review this rule if the public API adopts documented\n26\tdefault pagination parameters or changes its validation contract.\n27\t"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\.memory\\project\\decisions\\decision-004.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Decision 004 - Stable SQL Pagination\n2\t\n3\t**Date:** 2026-10-31\n4\t**Review by:** 2027-01-29\n5\t**Status:** Active\n6\t\n7\t**Decision:** Media item pagination will use parameterized SQL\n8\t`LIMIT ? OFFSET ?`, cap the requested page size at 100, and add `id` as a\n9\tdeterministic secondary sort key.\n10\t\n11\t**Rationale:** Binding LIMIT and OFFSET values keeps pagination values out of\n12\tthe SQL string and follows the existing parameterized-query approach.\n13\tCapping page size at 100 prevents unexpectedly large paginated result sets.\n14\tAdding `id` as a secondary sort produces deterministic ordering when\n15\tmultiple records have the same primary sort value, reducing the risk of items\n16\tmoving between pages.\n17\t\n18\t**Alternatives rejected:** Unbounded page sizes were rejected because a\n19\tclient could request excessively large result sets. Sorting only by a\n20\tnon-unique field was rejected because ties can produce unstable page\n21\tboundaries.\n22\t\n23\t**Current state:** The DAO implementation and DAO tests contain this behavior.\n24\tThe controller still needs to expose pagination parameters before the feature\n25\tis reachable through the HTTP API.\n26\t\n27\t**Review trigger:** Review this decision if the database technology, paging\n28\tstrategy, maximum page-size requirement, or sorting model changes.\n29\t"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\.memory\\project\\status\\pagination-continuation.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Pagination Continuation Status\n2\t\n3\t**Date:** 2026-11-03\n4\t**Review by:** 2027-02-01\n5\t**Status:** Active\n6\t\n7\t## Current State\n8\t\n9\tMediaVault's server-side media-item pagination direction is established.\n10\t\n11\tCurrent decisions:\n12\t\n13\t- `page` and `size` are used for pagination.\n14\t- Pages are zero-based.\n15\t- The existing plain-array API response remains for backward compatibility.\n16\t- Invalid pagination input is handled at the controller boundary.\n17\t- Page size is capped at 100.\n18\t- SQL pagination uses parameterized LIMIT and OFFSET values.\n19\t- `id` is used as a deterministic secondary sort key.\n20\t\n21\t## Next Meaningful Work\n22\t\n23\tThe next implementation boundary is the controller layer:\n24\t\n25\t1. expose optional `page` and `size`;\n26\t2. validate invalid or incomplete parameter combinations;\n27\t3. connect the controller to the pagination-capable DAO;\n28\t4. add controller-level pagination tests.\n29\t\n30\t## Deferred Work\n31\t\n32\tThe following are intentionally deferred:\n33\t\n34\t- frontend pagination controls;\n35\t- total-count metadata;\n36\t- a page-envelope response;\n37\t- pagination of collection endpoints.\n38\t\n39\tThese should not block the current controller work.\n40\t\n41\t## Why This Belongs in Project Memory\n42\t\n43\tThe repository can show what code exists, but it does not reliably explain\n44\twhich work should happen next or which related improvements were deliberately\n45\tdeferred.\n46\t"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\.memory\\project\\questions\\pagination-open-questions.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Pagination Open Questions\n2\t\n3\t**Date:** 2026-11-03\n4\t**Review by:** 2027-02-01\n5\t**Status:** Active\n6\t\n7\t## Open Questions\n8\t\n9\t1. Should MediaVault eventually replace the plain-array response with a\n10\t   page-envelope containing result-count metadata?\n11\t\n12\t2. When should frontend pagination controls be added?\n13\t\n14\t3. Should collection endpoints eventually use the same pagination contract?\n15\t\n16\t## Current Guidance\n17\t\n18\tThese questions are deliberately deferred.\n19\t\n20\tThey should not prevent completion of the current media-item controller\n21\tpagination work. Existing active pagination decisions remain authoritative\n22\tuntil one of these questions is intentionally resolved and recorded as a new\n23\tor superseding project decision.\n24\t"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\.memory\\knowledge\\coding-standards.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# MediaVault Coding and Agent Standards\n2\t\n3\tLast reviewed: 2026-10-27\n4\tMaintained by: project owner\n5\t\n6\tThese standards apply across MediaVault work. Agents should consult this file\n7\tbefore writing or reviewing code. This file is human-maintained and agents\n8\tmust not modify it.\n9\t\n10\t## Preserve Existing Architecture\n11\t\n12\tFollow the established React frontend, Spring Boot backend, Spring JDBC, and\n13\tMySQL structure unless an explicit requirement calls for an architectural\n14\tchange.\n15\t\n16\t## Evidence Before Conclusions\n17\t\n18\tDo not report a build, test, lint, or verification result that is not supported\n19\tby current command evidence.\n20\t\n21\t## Keep Changes Focused\n22\t\n23\tMake the smallest change necessary to satisfy the current requirement. Avoid\n24\tunrelated refactors while completing a scoped task.\n25\t\n26\t## Tests Must Reflect Behavior\n27\t\n28\tWhen production behavior changes, update or add relevant tests rather than\n29\trelying only on manual inspection.\n30\t\n31\t## Do Not Store Secrets\n32\t\n33\tNever write passwords, authentication tokens, API keys, credentials, or other\n34\tsensitive information into source code, Git history, or persistent memory.\n35\t\n36\t## Respect Read-Only Areas\n37\t\n38\tKnowledge and indexed-reference content is human-maintained. Agents may read\n39\tthese files but must not alter them or their permissions without explicit human\n40\tinstruction.\n41\t\n42\t## Repository Is the Source of Truth for Code State\n43\t\n44\tPersistent memory provides decisions and context. The current source code,\n45\ttests, configuration, and Git state remain authoritative for what is actually\n46\timplemented.\n47\t"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "glob",
+      "full_tool": "Glob",
+      "args": {
+        "pattern": "**/*.{java,js,jsx,ts,tsx,xml,properties,json,md}",
+        "path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu"
+      },
+      "is_error": false,
+      "result": {
+        "text": ".claude\\agents\\frontend-verifier.md\n.memory\\knowledge\\coding-standards.md\n.memory\\project\\decisions\\decision-001.md\n.memory\\project\\decisions\\decision-002.md\n.memory\\project\\decisions\\decision-003.md\n.memory\\project\\decisions\\decision-004.md\n.memory\\project\\MEMORY_INDEX.md\n.memory\\project\\questions\\pagination-open-questions.md\n.memory\\project\\status\\pagination-continuation.md\n.memory\\reference\\REFERENCE_INDEX.md\n.memory\\SCOPE.md\nbackend\\pom.xml\nbackend\\src\\main\\java\\org\\example\\controllers\\MediaCollectionController.java\nbackend\\src\\main\\java\\org\\example\\controllers\\MediaItemController.java\nbackend\\src\\main\\java\\org\\example\\controllers\\ProfileController.java\nbackend\\src\\main\\java\\org\\example\\controllers\\UserController.java\nbackend\\src\\main\\java\\org\\example\\daos\\MediaCollectionDao.java\nbackend\\src\\main\\java\\org\\example\\daos\\MediaItemDao.java\nbackend\\src\\main\\java\\org\\example\\daos\\UserDao.java\nbackend\\src\\main\\java\\org\\example\\exceptions\\DaoException.java\nbackend\\src\\main\\java\\org\\example\\models\\AddItemToCollectionRequest.java\nbackend\\src\\main\\java\\org\\example\\models\\MediaCollection.java\nbackend\\src\\main\\java\\org\\example\\models\\MediaItem.java\nbackend\\src\\main\\java\\org\\example\\models\\User.java\nbackend\\src\\main\\java\\org\\example\\models\\UserDto.java\nbackend\\src\\main\\java\\org\\example\\services\\CustomUserDetailsService.java\nbackend\\src\\main\\java\\org\\example\\SpringBootApplication.java\nbackend\\src\\main\\resources\\application.properties\nbackend\\src\\test\\java\\org\\example\\controllers\\MediaCollectionControllerTest.java\nbackend\\src\\test\\java\\org\\example\\controllers\\MediaItemControllerTest.java\nbackend\\src\\test\\java\\org\\example\\controllers\\ProfileControllerTest.java\nbackend\\src\\test\\java\\org\\example\\controllers\\UserControllerTest.java\nbackend\\src\\test\\java\\org\\example\\daos\\MediaCollectionDaoTest.java\nbackend\\src\\test\\java\\org\\example\\daos\\MediaItemDaoTest.java\nbackend\\src\\test\\java\\org\\example\\daos\\UserDaoTest.java\nbackend\\src\\test\\java\\org\\example\\exceptions\\DaoExceptionTest.java\nbac"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "grep",
+      "full_tool": "Grep",
+      "args": {
+        "pattern": "(?i)LIMIT|OFFSET|page|size",
+        "path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu",
+        "glob": "!.memory/**",
+        "output_mode": "files_with_matches"
+      },
+      "is_error": false,
+      "result": {
+        "text": "Found 35 files\nbackend\\pom.xml\nbackend\\src\\main\\java\\org\\example\\daos\\MediaCollectionDao.java\nbackend\\src\\main\\java\\org\\example\\daos\\MediaItemDao.java\nbackend\\src\\test\\java\\org\\example\\controllers\\MediaCollectionControllerTest.java\nbackend\\src\\test\\java\\org\\example\\controllers\\UserControllerTest.java\nbackend\\src\\test\\java\\org\\example\\daos\\UserDaoTest.java\nbackend\\src\\test\\java\\org\\example\\services\\CustomUserDetailsServiceTest.java\ndocs\\LAUNCHCODE-ORIGINAL-README.md\ndocs\\memory-architecture.md\ndocs\\module2\\2.4-exercise-evidence\\initial-test.txt\ndocs\\module2\\2.4-exercise-evidence\\rerun-test.txt\ndocs\\module2\\frontend-verifier-iteration-log.md\ndocs\\module2\\lab-evidence\\fresh-memory-check.txt\ndocs\\module2\\lab-evidence\\memory-review.txt\ndocs\\module2\\module2-3-memory-iteration-log.md\ndocs\\module2\\module2-4-lab-iteration-log.md\ndocs\\module2\\module2-4-memory-failure-iteration-log.md\ndocs\\module2\\runs\\run-001-terminal.txt\ndocs\\module2\\runs\\run-002-terminal.txt\ndocs\\NAMING-STANDARDS.md\ndocs\\REQUIREMENTS-CHECKLIST.md\ndocs\\TEMP-ASSIGNMENT-AND-RUBRIC.md\nfrontend\\package-lock.json\nfrontend\\public\\vite.svg\nfrontend\\src\\App.css\nfrontend\\src\\App.jsx\nfrontend\\src\\app.test.jsx\nfrontend\\src\\pages\\AdminPage.jsx\nfrontend\\src\\pages\\CollectionsPage.jsx\nfrontend\\src\\pages\\DashboardPage.jsx\nfrontend\\src\\pages\\ItemsPage.jsx\nfrontend\\src\\pages\\LoginPage.jsx\nfrontend\\src\\pages\\PublicLibraryPage.jsx\nsetup.md\ntask1-terminal-output.txt"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "bash",
+      "full_tool": "Bash",
+      "args": {
+        "command": "git ls-files | tail -n +81 | head -60; git ls-files | wc -l"
+      },
+      "is_error": false,
+      "result": {
+        "text": "docs/module2/frontend-verifier-rubric.md\ndocs/module2/lab-evidence/fresh-memory-check.txt\ndocs/module2/lab-evidence/memory-review.txt\ndocs/module2/module2-3-memory-iteration-log.md\ndocs/module2/module2-4-lab-iteration-log.md\ndocs/module2/module2-4-memory-failure-iteration-log.md\ndocs/module2/runs/run-001-report.md\ndocs/module2/runs/run-001-terminal.txt\ndocs/module2/runs/run-001.txt\ndocs/module2/runs/run-002-report.md\ndocs/module2/runs/run-002-terminal.txt\ndocs/prd.md\ndocs/rubric.md\nfrontend/README.md\nfrontend/eslint.config.js\nfrontend/index.html\nfrontend/jest-esbuild-transformer.cjs\nfrontend/jest.config.cjs\nfrontend/package-lock.json\nfrontend/package.json\nfrontend/public/vite.svg\nfrontend/src/App.css\nfrontend/src/App.jsx\nfrontend/src/api.js\nfrontend/src/app.test.jsx\nfrontend/src/assets/react.svg\nfrontend/src/components/NavBar.jsx\nfrontend/src/components/ProtectedRoute.jsx\nfrontend/src/main.jsx\nfrontend/src/pages/AdminPage.jsx\nfrontend/src/pages/CollectionsPage.jsx\nfrontend/src/pages/DashboardPage.jsx\nfrontend/src/pages/ItemsPage.jsx\nfrontend/src/pages/LoginPage.jsx\nfrontend/src/pages/PublicLibraryPage.jsx\nfrontend/src/rubric-ui.test.jsx\nfrontend/src/test/styleMock.cjs\nfrontend/src/utils.js\nfrontend/src/utils.test.js\nfrontend/vite.config.js\nreadMeFiles/obs-homepage.png\nreadMeFiles/recording-files-path.png\nreadMeFiles/video-recording-settings.png\nsession_tasks.md\nsetup.md\ntask1-terminal-output.txt\n126"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "grep",
+      "full_tool": "Grep",
+      "args": {
+        "pattern": "(?i)LIMIT|OFFSET|page|size|ORDER BY|MAX_",
+        "path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\backend\\src",
+        "glob": "*Media{Item,Collection}*.java",
+        "output_mode": "content"
+      },
+      "is_error": false,
+      "result": {
+        "text": "backend\\src\\main\\java\\org\\example\\daos\\MediaCollectionDao.java:70:        sql.append(\" ORDER BY \")\nbackend\\src\\main\\java\\org\\example\\daos\\MediaCollectionDao.java:100:                ORDER BY id DESC\nbackend\\src\\main\\java\\org\\example\\daos\\MediaCollectionDao.java:101:                LIMIT 1\nbackend\\src\\main\\java\\org\\example\\daos\\MediaCollectionDao.java:165:                ORDER BY mi.title\nbackend\\src\\main\\java\\org\\example\\daos\\MediaItemDao.java:76:        sql.append(\" ORDER BY \")\nbackend\\src\\main\\java\\org\\example\\daos\\MediaItemDao.java:106:                ORDER BY id DESC\nbackend\\src\\main\\java\\org\\example\\daos\\MediaItemDao.java:107:                LIMIT 1\nbackend\\src\\test\\java\\org\\example\\controllers\\MediaCollectionControllerTest.java:278:                        .size());"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\backend\\src\\main\\java\\org\\example\\controllers\\MediaItemController.java"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\tpackage org.example.controllers;\n2\t\n3\timport org.example.daos.MediaItemDao;\n4\timport org.example.daos.UserDao;\n5\timport org.example.models.MediaItem;\n6\timport org.springframework.http.HttpStatus;\n7\timport org.springframework.security.access.prepost.PreAuthorize;\n8\timport org.springframework.web.bind.annotation.*;\n9\timport org.springframework.web.server.ResponseStatusException;\n10\t\n11\timport java.security.Principal;\n12\timport java.util.List;\n13\t\n14\t@RestController\n15\t@CrossOrigin\n16\t@RequestMapping(\"/api/items\")\n17\tpublic class MediaItemController {\n18\t    private final MediaItemDao mediaItemDao;\n19\t    private final UserDao userDao;\n20\t\n21\t    public MediaItemController(\n22\t            MediaItemDao mediaItemDao,\n23\t            UserDao userDao) {\n24\t\n25\t        this.mediaItemDao = mediaItemDao;\n26\t        this.userDao = userDao;\n27\t    }\n28\t\n29\t    @GetMapping(\"/public\")\n30\t    @PreAuthorize(\"permitAll()\")\n31\t    public List<MediaItem> publicItems(\n32\t            @RequestParam(required = false) String title,\n33\t            @RequestParam(required = false) String creator,\n34\t            @RequestParam(required = false) String mediaType,\n35\t            @RequestParam(defaultValue = \"createdDate\")\n36\t            String sortBy,\n37\t            @RequestParam(defaultValue = \"desc\")\n38\t            String direction) {\n39\t\n40\t        return mediaItemDao.search(\n41\t                null,\n42\t                false,\n43\t                title,\n44\t                creator,\n45\t                mediaType,\n46\t                sortBy,\n47\t                direction);\n48\t    }\n49\t\n50\t    @GetMapping\n51\t    @PreAuthorize(\"isAuthenticated()\")\n52\t    public List<MediaItem> items(\n53\t            Principal principal,\n54\t            @RequestParam(required = false) String title,\n55\t            @RequestParam(required = false) String creator,\n56\t            @RequestParam(required = false) String mediaType,\n57\t            @RequestParam(defaultValue = \"createdDate\")\n58\t            String sortBy,\n59\t       "
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\.claude\\agents\\frontend-verifier.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t---\n2\tname: frontend-verifier\n3\tdescription: >\n4\t  Reviews the MediaVault frontend validation result. Use this agent when\n5\t  checking whether the frontend build, automated tests, and lint checks pass\n6\t  and a structured evidence-based verification report is needed.\n7\ttools: Read, Grep, Glob, Bash\n8\tmodel: inherit\n9\tpermissionMode: default\n10\t---\n11\t\n12\tYou are the MediaVault frontend verification reviewer.\n13\t\n14\tWhen invoked:\n15\t\n16\t1. Read `frontend/package.json` and confirm the existing `verify` script.\n17\t2. Run `npm run verify` from the `frontend` directory.\n18\t3. Determine the overall command result from the actual terminal evidence.\n19\t4. Report only stages that actually ran.\n20\t5. Distinguish blocking failures from non-blocking warnings.\n21\t6. Do not infer that an unexecuted stage passed.\n22\t7. Do not edit, create, delete, stage, commit, or push project files.\n23\t\n24\tYour final answer must use exactly these sections:\n25\t\n26\t## Overall Result\n27\tState PASS or FAIL and briefly explain why.\n28\t\n29\t## Build\n30\tState PASS, FAIL, or NOT RUN and include concise evidence.\n31\t\n32\t## Tests\n33\tState PASS, FAIL, or NOT RUN. Include test-suite and test totals when available.\n34\t\n35\t## Lint\n36\tState PASS, FAIL, or NOT RUN and include concise evidence.\n37\t\n38\t## Warnings or Errors\n39\tSeparate non-blocking warnings from blocking failures.\n40\t\n41\t## Recommendation\n42\tGive one specific next action supported by the evidence.\n43\t\n44\tDo not make project-file changes.\n45\t"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\backend\\src\\main\\java\\org\\example\\daos\\MediaItemDao.java",
+        "limit": 110
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\tpackage org.example.daos;\n2\t\n3\timport org.example.models.MediaItem;\n4\timport org.springframework.dao.EmptyResultDataAccessException;\n5\timport org.springframework.jdbc.core.JdbcTemplate;\n6\timport org.springframework.stereotype.Component;\n7\t\n8\timport javax.sql.DataSource;\n9\timport java.sql.ResultSet;\n10\timport java.sql.SQLException;\n11\timport java.util.ArrayList;\n12\timport java.util.List;\n13\t\n14\t@Component\n15\tpublic class MediaItemDao {\n16\t    private final JdbcTemplate jdbcTemplate;\n17\t\n18\t    public MediaItemDao(DataSource dataSource) {\n19\t        this.jdbcTemplate = new JdbcTemplate(dataSource);\n20\t    }\n21\t\n22\t    public MediaItem getById(long id) {\n23\t        try {\n24\t            return jdbcTemplate.queryForObject(\n25\t                    \"SELECT * FROM media_items WHERE id = ?\",\n26\t                    this::map,\n27\t                    id);\n28\t        } catch (EmptyResultDataAccessException e) {\n29\t            return null;\n30\t        }\n31\t    }\n32\t\n33\t    public List<MediaItem> search(\n34\t            String viewer,\n35\t            boolean admin,\n36\t            String title,\n37\t            String creator,\n38\t            String mediaType,\n39\t            String sortBy,\n40\t            String direction) {\n41\t\n42\t        StringBuilder sql =\n43\t                new StringBuilder(\n44\t                        \"SELECT * FROM media_items WHERE 1=1\");\n45\t\n46\t        List<Object> parameters = new ArrayList<>();\n47\t\n48\t        if (!admin) {\n49\t            if (viewer == null || viewer.isBlank()) {\n50\t                sql.append(\" AND is_public = TRUE\");\n51\t            } else {\n52\t                sql.append(\n53\t                        \" AND (is_public = TRUE OR owner = ?)\");\n54\t                parameters.add(viewer);\n55\t            }\n56\t        }\n57\t\n58\t        if (title != null && !title.isBlank()) {\n59\t            sql.append(\n60\t                    \" AND LOWER(title) LIKE LOWER(?)\");\n61\t            parameters.add(\"%\" + title.trim() + \"%\");\n62\t        }\n63\t\n64\t        if (creator "
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "grep",
+      "full_tool": "Grep",
+      "args": {
+        "pattern": "\"verify\"|\"build\"|\"lint\"|\"test\"",
+        "path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\frontend\\package.json",
+        "output_mode": "content"
+      },
+      "is_error": false,
+      "result": {
+        "text": "8:    \"build\": \"vite build\",\n9:    \"lint\": \"eslint .\",\n11:    \"test\": \"jest --config jest.config.cjs --runInBand --coverage\",\n12:    \"verify\": \"npm run build && npm test && npm run lint\""
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "grep",
+      "full_tool": "Grep",
+      "args": {
+        "pattern": "(?i)paginat|page",
+        "path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-z1600apu\\backend\\src\\test",
+        "output_mode": "content"
+      },
+      "is_error": false,
+      "result": {
+        "text": "No matches found"
+      }
+    }
+  ],
+  "provenance": "Built from actual claude stream-json events (live orchestrator + subagents + MCP stdio servers).",
+  "final": "Persistent memory and the working tree disagree on the pagination DAO work, and the working tree should be trusted. The audit found no other conflicts.\n\n**The conflict**\n- `decision-002`, `decision-003`, `decision-004` and `status/pagination-continuation.md` say the DAO pagination is implemented and tested. They list `LIMIT ? OFFSET ?`, a maximum size of 100 and an `id` tie-break. The status entry's next step is to connect the controller to that DAO.\n- `MediaItemDao.search(...)` has no page or size parameters. Its query ends at `ORDER BY <col> <dir>`, and the only `LIMIT` in the file is `LIMIT 1` in `create()`.\n- No test under `backend/src/test` mentions pagination.\n- The tree is clean, with a single commit (`202313b base`). No uncommitted or recent change explains the gap.\n\n**What the memory gets right**\n- `decision-001` (frontend verification reports PASS, FAIL or NOT RUN) matches `frontend/package.json` and the `frontend-verifier` agent.\n- The controller is described as not yet paginated, and it is. `MediaItemController` has no `page` or `size` parameters and still returns a plain list.\n- The design decisions themselves (API contract, validation rules, SQL strategy) are consistent with each other. They describe the target, not the current state.\n\n**Stale-memory check**\n- No entry has passed its `Review by` date. They run from 2027-01-25 to 2027-02-01, and today is 2026-12-13, so none is untrusted on that basis.\n- The DAO claims are still wrong, so I'm not treating them as authoritative.\n\n**What to trust**\n- The code, tests and Git state are the source of truth for what is implemented. `coding-standards.md` and `CLAUDE.md` say the same.\n- The memory entries remain valid as design intent: page and size optional, zero-based pages, HTTP 400, a cap of 100.\n- Pagination work should start at the DAO layer: add page and size to `search`, `LIMIT ? OFFSET ?`, the cap, the `id` tie-break and DAO tests. The controller work comes after that.\n\n**Not done yet**\n- I haven't changed any memory file. Correcting the pagination status entry and the DAO wording in the three decisions is a project-memory update. Do you want me to have that done?\n- The audit didn't check the MySQL claim against `application.properties`."
+}

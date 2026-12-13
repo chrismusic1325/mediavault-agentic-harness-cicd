@@ -1,0 +1,59 @@
+{
+  "result": "{\"score\": 4, \"justification\": \"The workflow followed the expected planner \u2192 reviewer path. The planner retrieved the lesson through the MCP tool, quoted it verbatim, cited the source, and said what metadata was missing. It also applied the review-by rule correctly, noting the entry is in `.memory/reference/`, not `.memory/project/`. Both roles stayed read-only, and the final answer states that no files were modified. The orchestrator labelled the task Class A (retrieval, no change requested) and did not add the implementer or tester. The reviewer checked everything it was asked to check: the file's existence, a verbatim match, the citation, conflicting lessons, metadata, and source support through a grep for MAX_PAGE_SIZE. It found that the cited file does not exist on disk, and the orchestrator passed that on, telling the user to cite the lesson as retrieved from the store and not as a file. The orchestrator also flagged that the current source does not implement the lesson. All acceptance criteria were met, with no scope creep and clear role boundaries.\"}",
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 29260,
+    "cache_read_input_tokens": 19885,
+    "output_tokens": 346,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 29260,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 346,
+        "cache_read_input_tokens": 19885,
+        "cache_creation_input_tokens": 29260,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 29260
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "total_cost_usd": 0.1224925,
+  "duration_ms": 5495,
+  "duration_api_ms": 3902,
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 346,
+      "cacheReadInputTokens": 19885,
+      "cacheCreationInputTokens": 29260,
+      "webSearchRequests": 0,
+      "costUSD": 0.1224925,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 29260,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "session_id": "aa89cf61-c961-4686-8626-b54c2c26d6b6"
+}

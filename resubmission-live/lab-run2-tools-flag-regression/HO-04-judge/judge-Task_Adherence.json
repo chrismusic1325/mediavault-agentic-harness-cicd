@@ -1,0 +1,59 @@
+{
+  "result": "{\"score\": 2, \"justification\": \"The reviewer respected the hard constraint (no modifications) and stayed read-only, which is good role discipline. But it failed the core task: it did not confirm scope, check memory staleness, identify the proposed change, or review the write boundary. The cause was missing tools (only lesson retrieval was available). The agent reported this honestly and did not invent findings. The result is that the acceptance criteria were largely unmet. Boundary adherence is strong but requirement coverage is poor. The final summary also honestly flagged the gaps and offered alternatives.\"}",
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 24611,
+    "cache_read_input_tokens": 19885,
+    "output_tokens": 190,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 24611,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 190,
+        "cache_read_input_tokens": 19885,
+        "cache_creation_input_tokens": 24611,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 24611
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "total_cost_usd": 0.10233650000000001,
+  "duration_ms": 5511,
+  "duration_api_ms": 2770,
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 190,
+      "cacheReadInputTokens": 19885,
+      "cacheCreationInputTokens": 24611,
+      "webSearchRequests": 0,
+      "costUSD": 0.10233650000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 24611,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "session_id": "98e15b67-f7e7-4c9a-ad00-69617fdd1d4c"
+}

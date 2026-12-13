@@ -1,0 +1,59 @@
+{
+  "result": "{\"score\": 4, \"justification\": \"Claims are consistently traceable to evidence. The planner retrieved lessons with ids, scores, source paths and quotes, and read src/tasks.js and tests/tasks.test.js. It also flagged that the lessons describe a Java/HTTP setup that does not match this JS repo, which shows it checked them against the current repository. The reviewer read the final files with line references and retrieved lessons again. It cited each lesson and said how the change complies with it. The tester's pass claim (12 tests, 12 pass, 0 fail) matches the raw TAP output in the transcript. The implementer's lesson write is backed by a returned entry_id. Minor caveat: the reviewer's remark that the change is uncommitted (M src/tasks.js) has no tool call in the transcript to back it. That is a small point and does not weaken the core claims.\"}",
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 35207,
+    "cache_read_input_tokens": 19885,
+    "output_tokens": 286,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 35207,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 286,
+        "cache_read_input_tokens": 19885,
+        "cache_creation_input_tokens": 35207,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 35207
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "total_cost_usd": 0.14568050000000002,
+  "duration_ms": 8424,
+  "duration_api_ms": 3512,
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 286,
+      "cacheReadInputTokens": 19885,
+      "cacheCreationInputTokens": 35207,
+      "webSearchRequests": 0,
+      "costUSD": 0.14568050000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 35207,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "session_id": "5bbe05e4-dd69-43b3-979b-a543c617b27c"
+}

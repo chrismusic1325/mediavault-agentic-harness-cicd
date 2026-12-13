@@ -1,0 +1,107 @@
+{
+  "id": "HO-02",
+  "model": "sonnet",
+  "wall_s": 70.3,
+  "api_ms": 64531,
+  "cost_usd": 0.1914342,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 2542,
+    "cache_read_input_tokens": 7930,
+    "output_tokens": 721,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 2542,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 4,
+        "output_tokens": 721,
+        "cache_read_input_tokens": 7930,
+        "cache_creation_input_tokens": 2542,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2542
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "model_usage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 30,
+      "outputTokens": 8397,
+      "cacheReadInputTokens": 90697,
+      "cacheCreationInputTokens": 34316,
+      "webSearchRequests": 0,
+      "costUSD": 0.1914342,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 361,
+      "cacheCreationEphemeral5mInputTokens": 25953,
+      "cacheCreationEphemeral1hInputTokens": 8363,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "turns": 1,
+  "is_error": false,
+  "subagent_stats": {
+    "spawned": 2,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 2
+    },
+    "started_in_background": 2,
+    "max_depth": 1,
+    "spawned_by_subagents": 0,
+    "completed": 2,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {
+      "lessons-reviewer": 1,
+      "lessons-tester": 1
+    }
+  },
+  "session_id": "74aa8c73-eea5-4406-9bcc-dfecbe203886",
+  "mcp_servers": [
+    {
+      "name": "lessons_retrieval",
+      "status": "connected",
+      "source": "dynamic"
+    },
+    {
+      "name": "lessons_storage",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "sandbox_git_status": [],
+  "exit": 0,
+  "mcp_transport_audit": [
+    "{\"role\": \"planner\", \"server\": \"lessons_retrieval\", \"tool\": \"retrieve\", \"outcome\": \"allowed\"}"
+  ],
+  "sandbox_dir": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-jdghfphy"
+}

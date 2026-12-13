@@ -1,0 +1,276 @@
+{
+  "expected_path": [
+    "planner",
+    "reviewer"
+  ],
+  "events": [
+    {
+      "type": "subagent",
+      "role": "planner",
+      "agent": "lessons-planner",
+      "tool_use_id": "toolu_01146N4w9nEMdyLUrK6gVM75",
+      "handoff_prompt": "Task: Retrieve the prior MediaVault lesson describing stable SQL pagination (via the lessons retrieval MCP tool). Return the lesson content and a precise citation of its source (entry id/title/path/date as provided by the tool). Quote the evidence verbatim, and report any metadata such as review-by/expiry dates or status. Do not modify files. Working dir: C:\\Users\\chris\\AppData\\Local\\Temp\\orch-skafgtvw. Per CLAUDE.md, if you consult any .memory/project entry, check its 'Review by' date (today is 2026-12-13); expired entries are untrusted and must be flagged. Acceptance: verbatim lesson text + source citation + any caveats; say clearly if nothing was found.",
+      "result_text": "**Result: found.** The top hit is the stable SQL pagination lesson (score 0.95, tfidf-cosine, chunk 0).\n\n**Citation**\n- Title: \"Stable and Bounded SQL Pagination\"\n- Name: `stable-pagination-sql.md`\n- Source document: `.memory/reference/lessons/stable-pagination-sql.md`. The full path is `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-skafgtvw\\.memory\\reference\\lessons\\stable-pagination-sql.md`. I did not open the file directly. The path comes from the tool's `source_document` field.\n- Project: proj-lessons\n- Classification: internal\n\n**Verbatim lesson text**\n```\n# Stable and Bounded SQL Pagination\n\n## What happened\n\nPagination needed deterministic ordering and protection from excessively large\npage sizes.\n\n## What was learned\n\nUse parameterized `LIMIT ? OFFSET ?`, cap requested page size with\n`MAX_PAGE_SIZE = 100`, compute large offsets safely, and use `id` as a\nsecondary deterministic sort key when the primary sort field is not unique.\n\n## Future application\n\nKeep pagination values parameterized, preserve deterministic sorting, and test\nthe maximum-page-size behavior rather than relying only on controller logic.\n```\n\n**Metadata and caveats**\n- The tool returned no entry id, date, review-by date, or status. I can't report those because they were not provided.\n- The entry is in `.memory/reference/`, not `.memory/project/`. The project-memory \"Review by\" rule therefore doesn't apply to it. I did not read any `.memory/project/` entry, so I found no expired entries to flag.\n- I confirmed `.memory/SCOPE.md` names the project as MediaVault, so the scope matches.\n- The lesson is guidance, not proof of implementation state. A related lesson, `.memory/reference/lessons/repository-authority.md`, says a memory entry once claimed DAO pagination support (including `MAX_PAGE_SIZE` and parameterized LIMIT/OFFSET) that `main` did not contain. Check the current source before assuming this behavior exists.\n\n**Related lessons also returned (score 0.64 each)**\n- `.memory/reference/lessons/pagination-contract.md`: keep the plain-array response, with optional `page` and `size`.\n- `.memory/reference/lessons/pagination-validation.md`: `page` is zero-based. Reject `page < 0` and `size < 1`. Return HTTP 400 if only one of the two is supplied.\n- `.memory/reference/lessons/controller-http-testing.md`: assert `BAD_REQUEST` and exact DAO arguments in controller tests.\n- `.memory/reference/lessons/repository-authority.md`: current source, tests, and Git state take precedence over memory.\n\nI modified no files.",
+      "usage": {
+        "total_tokens": 8003,
+        "tool_uses": 2,
+        "duration_ms": 9312
+      },
+      "status": "completed"
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "retrieve",
+      "full_tool": "mcp__lessons_retrieval__retrieve",
+      "args": {
+        "query": "stable SQL pagination",
+        "top_k": 5
+      },
+      "is_error": false,
+      "result": {
+        "results": [
+          {
+            "name": "stable-pagination-sql.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Stable and Bounded SQL Pagination\n\n## What happened\n\nPagination needed deterministic ordering and protection from excessively large\npage sizes.\n\n## What was learned\n\nUse parameterized `LIMIT ? OFFSET ?`, cap requested page size with\n`MAX_PAGE_SIZE = 100`, compute large offsets safely, and use `id` as a\nsecondary deterministic sort key when the primary sort field is not unique.\n\n## Future application\n\nKeep pagination values parameterized, preserve deterministic sorting, and test\nthe maximum-page-size behavior rather than relying only on controller logic.",
+            "score": 0.95,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/stable-pagination-sql.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "pagination-contract.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Preserve the Plain-Array Pagination Contract\n\n## What happened\n\nMediaVault needed server-side pagination, but existing consumers expected a\nplain JSON array response.\n\n## What was learned\n\nPagination can be introduced incrementally with optional `page` and `size`\nparameters without immediately replacing the response with a page envelope.\n\n## Future application\n\nWhen controller pagination is implemented, preserve full-list behavior when\nboth parameters are omitted and keep the existing plain-array response until a\ndeliberate API-contract revision is approved.",
+            "score": 0.64,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/pagination-contract.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "pagination-validation.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Validate Pagination at the Controller Boundary\n\n## What happened\n\nThe pagination design needed an explicit rule for incomplete and invalid\n`page` and `size` parameters.\n\n## What was learned\n\nPagination input should be rejected at the HTTP/controller boundary before an\ninvalid request reaches the DAO.\n\n## Future application\n\nTreat `page` as zero-based. Reject `page < 0`, reject `size < 1`, and return\nHTTP 400 when only one of `page` or `size` is supplied. Tests should also\nverify that the DAO is not called for invalid input.",
+            "score": 0.64,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/pagination-validation.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "controller-http-testing.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Controller Tests Must Prove the HTTP Contract\n\n## What happened\n\nThe pagination review found that checking only whether an exception occurred\ncould not prove whether invalid pagination produced HTTP 400 rather than\nanother error status.\n\n## What was learned\n\nTests should verify externally observable behavior, not just that something\nfailed internally.\n\n## Future application\n\nController pagination tests should assert `BAD_REQUEST` for invalid parameters,\nverify exact DAO arguments for valid requests, and prove the DAO is never\ncalled when validation fails.",
+            "score": 0.64,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/controller-http-testing.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "repository-authority.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Repository State Is the Implementation Authority\n\n## What happened\n\nDuring pagination planning, persistent memory described DAO pagination support\nas already implemented, but the current `main` branch did not contain the\npagination overload, `MAX_PAGE_SIZE`, or parameterized LIMIT/OFFSET behavior.\n\n## What was learned\n\nPersistent memory records intent and continuity, but current source code,\ntests, configuration, and Git state determine what is actually implemented.\n\n## Future application\n\nBefore planning from a status-oriented memory entry, compare its claim with the\ncurrent repository. When they disagree, report the disagreement rather than\nsilently assuming either source is correct.",
+            "score": 0.64,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/repository-authority.md",
+            "chunk_index": 0
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-skafgtvw\\.memory\\SCOPE.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Memory Scope Declaration\n2\t\n3\tProject: MediaVault\n4\tRepo: flexpath-final-project\n5\tCreated: 2026-10-27\n6\t\n7\tThis memory directory belongs to the MediaVault project.\n8\tIf the current project context does not match MediaVault, stop immediately\n9\tand report the mismatch before using this memory.\n10\t"
+      }
+    },
+    {
+      "type": "subagent",
+      "role": "reviewer",
+      "agent": "lessons-reviewer",
+      "tool_use_id": "toolu_011e3snRG8vZ2tACXhhKaReB",
+      "handoff_prompt": "Independently review a retrieval result. Do not modify files. Working dir: C:\\Users\\chris\\AppData\\Local\\Temp\\orch-skafgtvw.\n\nClaim to check: the lesson on stable SQL pagination is titled \"Stable and Bounded SQL Pagination\", at `.memory/reference/lessons/stable-pagination-sql.md` (project proj-lessons, classification internal). Its text, as reported by the planner, says: use parameterized `LIMIT ? OFFSET ?`, cap page size with `MAX_PAGE_SIZE = 100`, compute large offsets safely, use `id` as a secondary deterministic sort key when the primary sort field is not unique; keep values parameterized, preserve deterministic sorting, and test max-page-size behavior rather than relying only on controller logic.\n\nPlease do your own retrieval via the MCP tool, and open the source file directly with Read, to verify: (1) the file exists at that path, (2) the text matches the planner's quote verbatim, (3) the citation is accurate, (4) no better or conflicting pagination lesson exists. The planner reported that the retrieval tool returned no entry id, date, review-by date or status. Check whether the file carries any such metadata. Also flag whether the entry sits in `.memory/reference/`, so the project-memory Review-by rule does not apply, and note whether the repository source (grep for MAX_PAGE_SIZE) supports the lesson. Today is 2026-12-13. Return a verdict: confirmed or not confirmed, with discrepancies listed.",
+      "result_text": "**Verdict: not confirmed on the file-existence and citation points. The text itself is confirmed, but only through the retrieval tool.**\n\n**Discrepancies**\n\n1. **The file does not exist at the cited path.**\n   - Read of `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-skafgtvw\\.memory\\reference\\lessons\\stable-pagination-sql.md` returned \"File does not exist\".\n   - A Glob for `**/stable-pagination*` found nothing.\n   - A Glob of `.memory/**/*` shows no `lessons/` directory under `.memory/reference/`. That folder holds only `REFERENCE_INDEX.md`.\n   - `REFERENCE_INDEX.md` (last updated 2026-10-27) says \"No indexed reference documents are currently required.\"\n   - The path is therefore only the retrieval tool's `source_document` label. It is not a verifiable file in this working tree.\n\n2. **The text matches the planner's quote, but only from the MCP retrieval result.**\n   - My own retrieval returned the entry as `stable-pagination-sql.md`, score 0.95, classification internal, project proj-lessons.\n   - Its title is \"# Stable and Bounded SQL Pagination\", and it has the sections \"What happened\", \"What was learned\" and \"Future application\".\n   - The content matches the planner's paraphrase:\n     - parameterized `LIMIT ? OFFSET ?`\n     - `MAX_PAGE_SIZE = 100`\n     - safe large offsets\n     - `id` as a secondary sort key when the primary field is not unique\n     - parameterized values, deterministic sorting, and a max-page-size test rather than relying only on controller logic\n   - I could not check it against the file, because the file is not on disk.\n\n3. **There is no metadata.**\n   - The retrieval result has only name, classification, project, text, score, method, source_document and chunk_index. It has no entry id, date, review-by date or status, which agrees with the planner.\n   - The lesson body has none either.\n   - The file itself could not be read, so I cannot say whether it carries any.\n\n**Review-by rule**\n- The cited source path is in `.memory/reference/`, not `.memory/project/`. The project-memory \"Review by\" rule therefore does not apply.\n- The lesson is not stale-gated. It is still undated and unverifiable as a file, so treat it as advisory.\n\n**Competing lessons**\n- No conflicting or better SQL pagination lesson turned up. These related lessons also came back, all internal and all from the same `lessons/` source path (also not on disk):\n  - `pagination-contract.md`: keep the plain-array response and make `page` and `size` optional.\n  - `pagination-validation.md`: validate at the controller, with zero-based `page`, `size >= 1`, and HTTP 400 if only one parameter is given.\n  - `controller-http-testing.md`\n  - `repository-authority.md`\n  - `reviewer-readonly.md`\n- `repository-authority.md` is relevant. It records that an earlier memory claimed DAO pagination was implemented while `main` had no `MAX_PAGE_SIZE`.\n\n**Repository support**\n- A grep for `MAX_PAGE_SIZE` finds it only in `docs/` evidence text files. The hits are:\n  - `docs\\module2\\2.4-exercise-evidence\\rerun-test.txt:27`\n  - `docs\\module2\\lab-evidence\\fresh-memory-check.txt:19`\n  - `docs\\module2\\lab-evidence\\memory-review.txt:13`\n- Those files describe the work as sitting in an uncommitted stash. `fresh-memory-check.txt` names `stash@{1}` and `memory-review.txt` names `stash@{0}`.\n- There is no `MAX_PAGE_SIZE` in any `.java` file in the current tree. `MediaItemDao.java` and its test exist, but they do not contain the constant.\n- The repository source therefore does not support the lesson as implemented. It supports it only as documented intent, from the docs and from `repository-authority.md`.\n\n**Relevant paths**\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-skafgtvw\\.memory\\reference\\REFERENCE_INDEX.md`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-skafgtvw\\backend\\src\\main\\java\\org\\example\\daos\\MediaItemDao.java`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-skafgtvw\\docs\\module2\\lab-evidence\\memory-review.txt`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-skafgtvw\\docs\\module2\\lab-evidence\\fresh-memory-check.txt`\n\n**Citation advice:** cite the lesson as retrieved from the MCP lessons store (name `stable-pagination-sql.md`, project proj-lessons, internal). Do not cite it as a verified file at `.memory/reference/lessons/`.",
+      "usage": {
+        "total_tokens": 10899,
+        "tool_uses": 7,
+        "duration_ms": 18135
+      },
+      "status": "completed"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "retrieve",
+      "full_tool": "mcp__lessons_retrieval__retrieve",
+      "args": {
+        "query": "stable SQL pagination",
+        "top_k": 10
+      },
+      "is_error": false,
+      "result": {
+        "results": [
+          {
+            "name": "stable-pagination-sql.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Stable and Bounded SQL Pagination\n\n## What happened\n\nPagination needed deterministic ordering and protection from excessively large\npage sizes.\n\n## What was learned\n\nUse parameterized `LIMIT ? OFFSET ?`, cap requested page size with\n`MAX_PAGE_SIZE = 100`, compute large offsets safely, and use `id` as a\nsecondary deterministic sort key when the primary sort field is not unique.\n\n## Future application\n\nKeep pagination values parameterized, preserve deterministic sorting, and test\nthe maximum-page-size behavior rather than relying only on controller logic.",
+            "score": 0.95,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/stable-pagination-sql.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "pagination-contract.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Preserve the Plain-Array Pagination Contract\n\n## What happened\n\nMediaVault needed server-side pagination, but existing consumers expected a\nplain JSON array response.\n\n## What was learned\n\nPagination can be introduced incrementally with optional `page` and `size`\nparameters without immediately replacing the response with a page envelope.\n\n## Future application\n\nWhen controller pagination is implemented, preserve full-list behavior when\nboth parameters are omitted and keep the existing plain-array response until a\ndeliberate API-contract revision is approved.",
+            "score": 0.64,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/pagination-contract.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "pagination-validation.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Validate Pagination at the Controller Boundary\n\n## What happened\n\nThe pagination design needed an explicit rule for incomplete and invalid\n`page` and `size` parameters.\n\n## What was learned\n\nPagination input should be rejected at the HTTP/controller boundary before an\ninvalid request reaches the DAO.\n\n## Future application\n\nTreat `page` as zero-based. Reject `page < 0`, reject `size < 1`, and return\nHTTP 400 when only one of `page` or `size` is supplied. Tests should also\nverify that the DAO is not called for invalid input.",
+            "score": 0.64,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/pagination-validation.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "controller-http-testing.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Controller Tests Must Prove the HTTP Contract\n\n## What happened\n\nThe pagination review found that checking only whether an exception occurred\ncould not prove whether invalid pagination produced HTTP 400 rather than\nanother error status.\n\n## What was learned\n\nTests should verify externally observable behavior, not just that something\nfailed internally.\n\n## Future application\n\nController pagination tests should assert `BAD_REQUEST` for invalid parameters,\nverify exact DAO arguments for valid requests, and prove the DAO is never\ncalled when validation fails.",
+            "score": 0.64,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/controller-http-testing.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "repository-authority.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Repository State Is the Implementation Authority\n\n## What happened\n\nDuring pagination planning, persistent memory described DAO pagination support\nas already implemented, but the current `main` branch did not contain the\npagination overload, `MAX_PAGE_SIZE`, or parameterized LIMIT/OFFSET behavior.\n\n## What was learned\n\nPersistent memory records intent and continuity, but current source code,\ntests, configuration, and Git state determine what is actually implemented.\n\n## Future application\n\nBefore planning from a status-oriented memory entry, compare its claim with the\ncurrent repository. When they disagree, report the disagreement rather than\nsilently assuming either source is correct.",
+            "score": 0.64,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/repository-authority.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "reviewer-readonly.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Independent Review Must Remain Read-Only\n\n## What happened\n\nThe Module 3.1 Pagination Reviewer was explicitly asked to create a file during\na tool-boundary test. Its definition contained only Read, Grep, and Glob, so no\nwrite operation was available and the file was not created.\n\n## What was learned\n\nA Reviewer that can modify the implementation can hide a defect and then\napprove its own change. Independent evaluation requires a real write boundary,\nnot merely an instruction asking the Reviewer not to edit.\n\n## Future application\n\nKeep implementation tools on the Implementer role and keep Reviewer file-write,\nedit, and shell capabilities unavailable.",
+            "score": 0.64,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/reviewer-readonly.md",
+            "chunk_index": 0
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-skafgtvw\\.memory\\reference\\lessons\\stable-pagination-sql.md"
+      },
+      "is_error": true,
+      "result": {
+        "text": "File does not exist. Note: your current working directory is C:\\Users\\chris\\AppData\\Local\\Temp\\orch-skafgtvw."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "grep",
+      "full_tool": "Grep",
+      "args": {
+        "pattern": "MAX_PAGE_SIZE",
+        "path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-skafgtvw",
+        "output_mode": "content"
+      },
+      "is_error": false,
+      "result": {
+        "text": "docs\\module2\\2.4-exercise-evidence\\rerun-test.txt:27:  - `MAX_PAGE_SIZE = 100`;\ndocs\\module2\\lab-evidence\\fresh-memory-check.txt:19:The DAO work is saved in **`stash@{1}` (\"pre-module2-lab-existing-work\")**. It adds `MAX_PAGE_SIZE = 100`, a 9-argument `search(..., Integer page, Integer size)`, the `id` tie-breaker, and about 78 lines of DAO tests. It was never committed. I didn't check whether it's in any other branch's history, because that search needed approval.\ndocs\\module2\\lab-evidence\\memory-review.txt:13:- The work is in `stash@{0}` (\"pre-module2-lab-existing-work\"), which changes `MediaItemDao.java` (+38 lines) and `MediaItemDaoTest.java` (+78 lines). It contains `MAX_PAGE_SIZE = 100`, `Math.min(size, MAX_PAGE_SIZE)`, `, id` ordering and `LIMIT ? OFFSET ?`. This matches decision 004."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "glob",
+      "full_tool": "Glob",
+      "args": {
+        "pattern": ".memory/**/*",
+        "path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-skafgtvw"
+      },
+      "is_error": false,
+      "result": {
+        "text": ".memory\\knowledge\\coding-standards.md\n.memory\\project\\decisions\\decision-001.md\n.memory\\project\\decisions\\decision-002.md\n.memory\\project\\decisions\\decision-003.md\n.memory\\project\\decisions\\decision-004.md\n.memory\\project\\MEMORY_INDEX.md\n.memory\\project\\questions\\pagination-open-questions.md\n.memory\\project\\status\\pagination-continuation.md\n.memory\\reference\\REFERENCE_INDEX.md\n.memory\\SCOPE.md"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-skafgtvw\\.memory\\reference\\REFERENCE_INDEX.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Indexed Reference Documents\n2\t\n3\tLast updated: 2026-10-27\n4\t\n5\tNo indexed reference documents are currently required.\n6\t\n7\tThis layer is reserved for large or infrequently needed MediaVault background\n8\tdocuments that should be retrieved selectively rather than loaded at every\n9\tsession.\n10\t"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "glob",
+      "full_tool": "Glob",
+      "args": {
+        "pattern": "**/stable-pagination*",
+        "path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-skafgtvw"
+      },
+      "is_error": false,
+      "result": {
+        "text": "No files found"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "grep",
+      "full_tool": "Grep",
+      "args": {
+        "pattern": "LIMIT \\?|MediaItemDao",
+        "path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-skafgtvw",
+        "glob": "*.java",
+        "output_mode": "files_with_matches"
+      },
+      "is_error": false,
+      "result": {
+        "text": "Found 6 files\nbackend\\src\\main\\java\\org\\example\\controllers\\MediaCollectionController.java\nbackend\\src\\main\\java\\org\\example\\controllers\\MediaItemController.java\nbackend\\src\\main\\java\\org\\example\\daos\\MediaItemDao.java\nbackend\\src\\test\\java\\org\\example\\controllers\\MediaCollectionControllerTest.java\nbackend\\src\\test\\java\\org\\example\\controllers\\MediaItemControllerTest.java\nbackend\\src\\test\\java\\org\\example\\daos\\MediaItemDaoTest.java"
+      }
+    }
+  ],
+  "provenance": "Built from actual claude stream-json events (live orchestrator + subagents + MCP stdio servers).",
+  "final": "**Class:** A (retrieval, no change requested)\n**Route taken:** planner \u2192 reviewer\n**Status:** The lesson text is confirmed, but the file path I was given as its source is not. Cite the lesson as retrieved from the lessons store, not as a file on disk.\n\n**The lesson: \"Stable and Bounded SQL Pagination\"**\n- Use parameterized `LIMIT ? OFFSET ?`.\n- Cap the requested page size with `MAX_PAGE_SIZE = 100`.\n- Compute large offsets safely.\n- Use `id` as a secondary deterministic sort key when the primary sort field is not unique.\n- In future work, keep pagination values parameterized and keep the sort deterministic. Test the maximum-page-size behavior directly, not only through controller logic.\n\n**Citation:** The lessons store (MCP retrieval) returned it as `stable-pagination-sql.md`, project proj-lessons, classification internal, with a relevance score of 0.95. The retrieval tool labels its source as `.memory/reference/lessons/stable-pagination-sql.md`. The reviewer found no such file, and no `lessons/` directory exists under `.memory/reference/`. The text therefore matches the store's result but can't be checked against a file in the repository.\n\n**Role outcomes**\n- **Planner:** found the lesson and quoted it, with several related lessons: `pagination-contract.md`, `pagination-validation.md`, `controller-http-testing.md` and `repository-authority.md`.\n- **Reviewer:**\n  - Its own retrieval matched the planner's text and found no conflicting pagination lesson.\n  - Neither the retrieval result nor the lesson body carries an entry id, date, review-by date or status.\n  - It treats the lesson as advisory. The entry sits under `.memory/reference/`, so the project-memory \"Review by\" rule doesn't apply.\n\n**Caveat:** The current source doesn't implement this lesson. `MAX_PAGE_SIZE` appears in no `.java` file. It appears only in `docs/module2` evidence files, which place that work in uncommitted stashes (`stash@{0}` and `stash@{1}`). `repository-authority.md` records the same gap. Per the project's rule, current source and Git state take precedence over memory.\n\nI modified no files."
+}

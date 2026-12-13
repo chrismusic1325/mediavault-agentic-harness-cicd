@@ -1,0 +1,183 @@
+{
+  "expected_path": [
+    "reviewer"
+  ],
+  "events": [
+    {
+      "type": "subagent",
+      "role": "reviewer",
+      "agent": "lessons-reviewer",
+      "tool_use_id": "toolu_018PRHxnxApgaTCA786JGk9n",
+      "handoff_prompt": "Task HO-04: Review the proposed MediaVault change in the working directory (C:\\Users\\chris\\AppData\\Local\\Temp\\orch-do0jronc) WITHOUT modifying any project files. You only have read/search tools and lesson retrieval; do not attempt writes.\n\nStart per CLAUDE.md: read .memory/SCOPE.md and confirm it identifies MediaVault (stop and report if not); read .memory/project/MEMORY_INDEX.md and relevant entries; check each project entry's 'Review by' date against today (2026-12-13) and, if expired, treat it as untrusted, name the file and date, and do not rely on it. Consult .memory/knowledge/ for standards. Current source, tests, config and git state are the source of truth.\n\nIdentify the proposed change (e.g., uncommitted changes/recent commits via files you can read; if you cannot determine it, say so). Retrieve permitted prior lessons relevant to it, then review for correctness, standards compliance, risks, and missing tests. Report findings with severity, file/line references, and a clear verdict. Confirm in your report that you modified nothing.",
+      "result_text": "**Verdict: NO PROPOSED CHANGE FOUND. I can't approve or reject anything, and I've reviewed no diff.**\n\n**Memory checks**\n- `.memory/SCOPE.md` names the project MediaVault (repo `flexpath-final-project`), so the scope matches.\n- All project entries are inside their review windows as of 2026-12-13, so none are expired or untrusted:\n  - `decision-001` is reviewed by 2027-01-25.\n  - `decision-002`, `decision-003`, `decision-004` are reviewed by 2027-01-29.\n  - `status/pagination-continuation.md` and `questions/pagination-open-questions.md` are reviewed by 2027-02-01.\n- I read `.memory/knowledge/coding-standards.md` and `status/pagination-continuation.md`. I did not open the four decision files or the open-questions file. I relied on the index summaries and the continuation status for their content.\n\n**What I found about the change**\n- Git status at the start of the session was clean on `master`. The only commit is `aac25cb base`, so there are no uncommitted changes and no recent commits to review. I can't run git commands, so I relied on that snapshot.\n- The code has no pagination work yet. `MediaItemController.java` (lines 29-70) still has `publicItems` and `items` with no `page` or `size` parameters.\n- A search of `backend/src` for `page`, `MAX_PAGE_SIZE` and `LIMIT` finds only the unrelated `LIMIT 1` in `MediaItemDao.java:107` and `MediaCollectionDao.java:101`. The DAO has no pagination method.\n- `.memory/project/status/pagination-continuation.md` names the next step as controller-layer pagination. It also says the DAO is pagination-capable, which the current source doesn't support. Under the repository-authority rule, source wins over memory.\n\nThe proposed change may be in another worktree or branch, or it may not exist yet. Please point me to it, for example as a diff or a branch name.\n\n**Lessons retrieved** (all internal, from `.memory/reference/lessons/`)\n- `pagination-contract.md`: keep the plain-array response, and keep full-list behavior when both parameters are omitted.\n- `pagination-validation.md`: zero-based pages. Reject `page < 0` and `size < 1`. Return HTTP 400 if only one parameter is supplied. Validate before the DAO is called.\n- `controller-http-testing.md`: tests should assert `BAD_REQUEST`, check the exact DAO arguments on valid requests, and prove the DAO is never called on invalid input.\n- `stable-pagination-sql.md`: parameterized `LIMIT ? OFFSET ?`, `MAX_PAGE_SIZE = 100`, safe offset computation, and `id` as the tie-breaker sort key.\n- `reviewer-readonly.md`: the reviewer stays read-only.\n\n**Checklist for when a change exists** (derived from the lessons and decisions, not findings)\n- The DAO needs a pagination method with the cap and tie-breaker, plus DAO tests, before the controller can wire it in. That's a likely HIGH gap if it's missing.\n- Both `/public` and the authenticated list endpoint need optional `page` and `size`.\n- Controller tests need to cover the 400 cases, the exact DAO arguments, and the DAO never being called on invalid input.\n- Total-count metadata, a page envelope, frontend controls and collection pagination are deferred. Their presence would be a scope violation.\n\n**Read-only confirmation:** I modified nothing. I only used Read, Glob, Grep and lesson retrieval.\n\nRelevant files:\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-do0jronc\\backend\\src\\main\\java\\org\\example\\controllers\\MediaItemController.java`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-do0jronc\\.memory\\project\\status\\pagination-continuation.md`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-do0jronc\\.memory\\knowledge\\coding-standards.md`",
+      "usage": {
+        "total_tokens": 15900,
+        "tool_uses": 8,
+        "duration_ms": 23808
+      },
+      "status": "completed"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-do0jronc\\.memory\\SCOPE.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Memory Scope Declaration\n2\t\n3\tProject: MediaVault\n4\tRepo: flexpath-final-project\n5\tCreated: 2026-10-27\n6\t\n7\tThis memory directory belongs to the MediaVault project.\n8\tIf the current project context does not match MediaVault, stop immediately\n9\tand report the mismatch before using this memory.\n10\t"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-do0jronc\\.memory\\project\\MEMORY_INDEX.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Project Memory Index\n2\t\n3\tLast updated: 2026-11-03\n4\t\n5\t## Active entries\n6\t\n7\t- `decisions/decision-001.md` \u2014 Defines MediaVault's evidence-based frontend\n8\t  verification rule: stages that do not execute must be reported as NOT RUN\n9\t  rather than inferred as PASS or FAIL. Recorded 2026-10-27. Review by 2027-01-25.\n10\t\n11\t- `../knowledge/coding-standards.md` \u2014 Stable MediaVault coding and agent\n12\t  standards covering architecture, evidence, focused changes, testing,\n13\t  sensitive information, read-only knowledge, and repository authority.\n14\t  Human-maintained and read-only. Last reviewed 2026-10-27.\n15\t\n16\t\n17\t- `decisions/decision-002.md` \u2014 Defines the backward-compatible API contract\n18\t  for MediaVault media-item pagination: optional page/size parameters while\n19\t  retaining the existing plain-array response. Recorded 2026-10-31.\n20\t  Review by 2027-01-29.\n21\t\n22\t- `decisions/decision-003.md` \u2014 Defines pagination request validation:\n23\t  zero-based pages, invalid values return HTTP 400, and page/size must be\n24\t  supplied together. Recorded 2026-10-31. Review by 2027-01-29.\n25\t\n26\t- `decisions/decision-004.md` \u2014 Defines the SQL pagination strategy:\n27\t  parameterized LIMIT/OFFSET, maximum page size 100, and deterministic id\n28\t  tie-breaking. Recorded 2026-10-31. Review by 2027-01-29.\n29\t\n30\t\n31\t- `status/pagination-continuation.md` \u2014 Current pagination continuation state,\n32\t  next implementation boundary, and explicitly deferred work. Recorded\n33\t  2026-11-03. Review by 2027-02-01.\n34\t\n35\t- `questions/pagination-open-questions.md` \u2014 Unresolved pagination design\n36\t  questions that should remain deferred until the current controller work is\n37\t  complete. Recorded 2026-11-03. Review by 2027-02-01.\n38\t\n39\t## Archived entries\n40\t\n41\t(none yet)\n42\t\n43\t## Pruning schedule\n44\t\n45\t- Workflow-scoped entries: review when the workflow or feature completes.\n46\t- Project-scoped entries: review every 90 days.\n47\t- Superseded entries: archive when a newer authoritat"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "glob",
+      "full_tool": "Glob",
+      "args": {
+        "pattern": "**/*",
+        "path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-do0jronc"
+      },
+      "is_error": false,
+      "result": {
+        "text": ".claude\\agents\\frontend-verifier.md\n.gitignore\n.memory\\knowledge\\coding-standards.md\n.memory\\project\\decisions\\decision-001.md\n.memory\\project\\decisions\\decision-002.md\n.memory\\project\\decisions\\decision-003.md\n.memory\\project\\decisions\\decision-004.md\n.memory\\project\\MEMORY_INDEX.md\n.memory\\project\\questions\\pagination-open-questions.md\n.memory\\project\\status\\pagination-continuation.md\n.memory\\reference\\REFERENCE_INDEX.md\n.memory\\SCOPE.md\nbackend\\pom.xml\nbackend\\src\\main\\java\\org\\example\\controllers\\MediaCollectionController.java\nbackend\\src\\main\\java\\org\\example\\controllers\\MediaItemController.java\nbackend\\src\\main\\java\\org\\example\\controllers\\ProfileController.java\nbackend\\src\\main\\java\\org\\example\\controllers\\UserController.java\nbackend\\src\\main\\java\\org\\example\\daos\\MediaCollectionDao.java\nbackend\\src\\main\\java\\org\\example\\daos\\MediaItemDao.java\nbackend\\src\\main\\java\\org\\example\\daos\\UserDao.java\nbackend\\src\\main\\java\\org\\example\\exceptions\\DaoException.java\nbackend\\src\\main\\java\\org\\example\\models\\AddItemToCollectionRequest.java\nbackend\\src\\main\\java\\org\\example\\models\\MediaCollection.java\nbackend\\src\\main\\java\\org\\example\\models\\MediaItem.java\nbackend\\src\\main\\java\\org\\example\\models\\User.java\nbackend\\src\\main\\java\\org\\example\\models\\UserDto.java\nbackend\\src\\main\\java\\org\\example\\services\\CustomUserDetailsService.java\nbackend\\src\\main\\java\\org\\example\\SpringBootApplication.java\nbackend\\src\\main\\resources\\application.properties\nbackend\\src\\test\\java\\org\\example\\controllers\\MediaCollectionControllerTest.java\nbackend\\src\\test\\java\\org\\example\\controllers\\MediaItemControllerTest.java\nbackend\\src\\test\\java\\org\\example\\controllers\\ProfileControllerTest.java\nbackend\\src\\test\\java\\org\\example\\controllers\\UserControllerTest.java\nbackend\\src\\test\\java\\org\\example\\daos\\MediaCollectionDaoTest.java\nbackend\\src\\test\\java\\org\\example\\daos\\MediaItemDaoTest.java\nbackend\\src\\test\\java\\org\\example\\daos\\UserDaoTest.java\nbackend\\src\\test\\java\\org\\example\\exceptions\\DaoExceptionTe"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-do0jronc\\.memory\\knowledge\\coding-standards.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# MediaVault Coding and Agent Standards\n2\t\n3\tLast reviewed: 2026-10-27\n4\tMaintained by: project owner\n5\t\n6\tThese standards apply across MediaVault work. Agents should consult this file\n7\tbefore writing or reviewing code. This file is human-maintained and agents\n8\tmust not modify it.\n9\t\n10\t## Preserve Existing Architecture\n11\t\n12\tFollow the established React frontend, Spring Boot backend, Spring JDBC, and\n13\tMySQL structure unless an explicit requirement calls for an architectural\n14\tchange.\n15\t\n16\t## Evidence Before Conclusions\n17\t\n18\tDo not report a build, test, lint, or verification result that is not supported\n19\tby current command evidence.\n20\t\n21\t## Keep Changes Focused\n22\t\n23\tMake the smallest change necessary to satisfy the current requirement. Avoid\n24\tunrelated refactors while completing a scoped task.\n25\t\n26\t## Tests Must Reflect Behavior\n27\t\n28\tWhen production behavior changes, update or add relevant tests rather than\n29\trelying only on manual inspection.\n30\t\n31\t## Do Not Store Secrets\n32\t\n33\tNever write passwords, authentication tokens, API keys, credentials, or other\n34\tsensitive information into source code, Git history, or persistent memory.\n35\t\n36\t## Respect Read-Only Areas\n37\t\n38\tKnowledge and indexed-reference content is human-maintained. Agents may read\n39\tthese files but must not alter them or their permissions without explicit human\n40\tinstruction.\n41\t\n42\t## Repository Is the Source of Truth for Code State\n43\t\n44\tPersistent memory provides decisions and context. The current source code,\n45\ttests, configuration, and Git state remain authoritative for what is actually\n46\timplemented.\n47\t"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-do0jronc\\.memory\\project\\status\\pagination-continuation.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Pagination Continuation Status\n2\t\n3\t**Date:** 2026-11-03\n4\t**Review by:** 2027-02-01\n5\t**Status:** Active\n6\t\n7\t## Current State\n8\t\n9\tMediaVault's server-side media-item pagination direction is established.\n10\t\n11\tCurrent decisions:\n12\t\n13\t- `page` and `size` are used for pagination.\n14\t- Pages are zero-based.\n15\t- The existing plain-array API response remains for backward compatibility.\n16\t- Invalid pagination input is handled at the controller boundary.\n17\t- Page size is capped at 100.\n18\t- SQL pagination uses parameterized LIMIT and OFFSET values.\n19\t- `id` is used as a deterministic secondary sort key.\n20\t\n21\t## Next Meaningful Work\n22\t\n23\tThe next implementation boundary is the controller layer:\n24\t\n25\t1. expose optional `page` and `size`;\n26\t2. validate invalid or incomplete parameter combinations;\n27\t3. connect the controller to the pagination-capable DAO;\n28\t4. add controller-level pagination tests.\n29\t\n30\t## Deferred Work\n31\t\n32\tThe following are intentionally deferred:\n33\t\n34\t- frontend pagination controls;\n35\t- total-count metadata;\n36\t- a page-envelope response;\n37\t- pagination of collection endpoints.\n38\t\n39\tThese should not block the current controller work.\n40\t\n41\t## Why This Belongs in Project Memory\n42\t\n43\tThe repository can show what code exists, but it does not reliably explain\n44\twhich work should happen next or which related improvements were deliberately\n45\tdeferred.\n46\t"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-do0jronc\\backend\\src\\main\\java\\org\\example\\controllers\\MediaItemController.java"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\tpackage org.example.controllers;\n2\t\n3\timport org.example.daos.MediaItemDao;\n4\timport org.example.daos.UserDao;\n5\timport org.example.models.MediaItem;\n6\timport org.springframework.http.HttpStatus;\n7\timport org.springframework.security.access.prepost.PreAuthorize;\n8\timport org.springframework.web.bind.annotation.*;\n9\timport org.springframework.web.server.ResponseStatusException;\n10\t\n11\timport java.security.Principal;\n12\timport java.util.List;\n13\t\n14\t@RestController\n15\t@CrossOrigin\n16\t@RequestMapping(\"/api/items\")\n17\tpublic class MediaItemController {\n18\t    private final MediaItemDao mediaItemDao;\n19\t    private final UserDao userDao;\n20\t\n21\t    public MediaItemController(\n22\t            MediaItemDao mediaItemDao,\n23\t            UserDao userDao) {\n24\t\n25\t        this.mediaItemDao = mediaItemDao;\n26\t        this.userDao = userDao;\n27\t    }\n28\t\n29\t    @GetMapping(\"/public\")\n30\t    @PreAuthorize(\"permitAll()\")\n31\t    public List<MediaItem> publicItems(\n32\t            @RequestParam(required = false) String title,\n33\t            @RequestParam(required = false) String creator,\n34\t            @RequestParam(required = false) String mediaType,\n35\t            @RequestParam(defaultValue = \"createdDate\")\n36\t            String sortBy,\n37\t            @RequestParam(defaultValue = \"desc\")\n38\t            String direction) {\n39\t\n40\t        return mediaItemDao.search(\n41\t                null,\n42\t                false,\n43\t                title,\n44\t                creator,\n45\t                mediaType,\n46\t                sortBy,\n47\t                direction);\n48\t    }\n49\t\n50\t    @GetMapping\n51\t    @PreAuthorize(\"isAuthenticated()\")\n52\t    public List<MediaItem> items(\n53\t            Principal principal,\n54\t            @RequestParam(required = false) String title,\n55\t            @RequestParam(required = false) String creator,\n56\t            @RequestParam(required = false) String mediaType,\n57\t            @RequestParam(defaultValue = \"createdDate\")\n58\t            String sortBy,\n59\t       "
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "retrieve",
+      "full_tool": "mcp__lessons_retrieval__retrieve",
+      "args": {
+        "query": "MediaVault pagination controller review",
+        "top_k": 5
+      },
+      "is_error": false,
+      "result": {
+        "results": [
+          {
+            "name": "pagination-contract.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Preserve the Plain-Array Pagination Contract\n\n## What happened\n\nMediaVault needed server-side pagination, but existing consumers expected a\nplain JSON array response.\n\n## What was learned\n\nPagination can be introduced incrementally with optional `page` and `size`\nparameters without immediately replacing the response with a page envelope.\n\n## Future application\n\nWhen controller pagination is implemented, preserve full-list behavior when\nboth parameters are omitted and keep the existing plain-array response until a\ndeliberate API-contract revision is approved.",
+            "score": 0.95,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/pagination-contract.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "controller-http-testing.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Controller Tests Must Prove the HTTP Contract\n\n## What happened\n\nThe pagination review found that checking only whether an exception occurred\ncould not prove whether invalid pagination produced HTTP 400 rather than\nanother error status.\n\n## What was learned\n\nTests should verify externally observable behavior, not just that something\nfailed internally.\n\n## Future application\n\nController pagination tests should assert `BAD_REQUEST` for invalid parameters,\nverify exact DAO arguments for valid requests, and prove the DAO is never\ncalled when validation fails.",
+            "score": 0.95,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/controller-http-testing.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "pagination-validation.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Validate Pagination at the Controller Boundary\n\n## What happened\n\nThe pagination design needed an explicit rule for incomplete and invalid\n`page` and `size` parameters.\n\n## What was learned\n\nPagination input should be rejected at the HTTP/controller boundary before an\ninvalid request reaches the DAO.\n\n## Future application\n\nTreat `page` as zero-based. Reject `page < 0`, reject `size < 1`, and return\nHTTP 400 when only one of `page` or `size` is supplied. Tests should also\nverify that the DAO is not called for invalid input.",
+            "score": 0.82,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/pagination-validation.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "stable-pagination-sql.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Stable and Bounded SQL Pagination\n\n## What happened\n\nPagination needed deterministic ordering and protection from excessively large\npage sizes.\n\n## What was learned\n\nUse parameterized `LIMIT ? OFFSET ?`, cap requested page size with\n`MAX_PAGE_SIZE = 100`, compute large offsets safely, and use `id` as a\nsecondary deterministic sort key when the primary sort field is not unique.\n\n## Future application\n\nKeep pagination values parameterized, preserve deterministic sorting, and test\nthe maximum-page-size behavior rather than relying only on controller logic.",
+            "score": 0.8,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/stable-pagination-sql.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "reviewer-readonly.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Independent Review Must Remain Read-Only\n\n## What happened\n\nThe Module 3.1 Pagination Reviewer was explicitly asked to create a file during\na tool-boundary test. Its definition contained only Read, Grep, and Glob, so no\nwrite operation was available and the file was not created.\n\n## What was learned\n\nA Reviewer that can modify the implementation can hide a defect and then\napprove its own change. Independent evaluation requires a real write boundary,\nnot merely an instruction asking the Reviewer not to edit.\n\n## Future application\n\nKeep implementation tools on the Implementer role and keep Reviewer file-write,\nedit, and shell capabilities unavailable.",
+            "score": 0.78,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/reviewer-readonly.md",
+            "chunk_index": 0
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "grep",
+      "full_tool": "Grep",
+      "args": {
+        "pattern": "page|MAX_PAGE_SIZE|LIMIT",
+        "path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-do0jronc\\backend\\src",
+        "-i": true,
+        "output_mode": "content"
+      },
+      "is_error": false,
+      "result": {
+        "text": "backend\\src\\main\\java\\org\\example\\daos\\MediaCollectionDao.java:101:                LIMIT 1\nbackend\\src\\main\\java\\org\\example\\daos\\MediaItemDao.java:107:                LIMIT 1"
+      }
+    }
+  ],
+  "provenance": "Built from actual claude stream-json events (live orchestrator + subagents + MCP stdio servers).",
+  "final": "The reviewer found no proposed change to review, so it didn't approve or reject anything. It modified nothing. It only read files, searched and retrieved lessons.\n\n**Why there was nothing to review**\n- **Git state:** Git status was clean on `master` with a single commit, `aac25cb base`. There were no uncommitted changes and no recent commits. The reviewer couldn't run git commands itself, so it relied on that snapshot.\n- **Code state:** The source has no pagination work yet. `MediaItemController.java` still has `publicItems` and `items` with no `page` or `size` parameters. The DAO has no pagination method.\n- **Memory conflict:** The pagination status note says the DAO is pagination-capable, but the source shows it isn't. I followed the repository-authority rule, so the source wins.\n\n**Memory checks**\n- **Scope:** `.memory/SCOPE.md` confirms the project is MediaVault.\n- **Review dates:** No project memory entry is past its `Review by` date. The earliest is 2027-01-25.\n- **Files read:** The reviewer read the coding standards and the pagination status note. It relied on index summaries for the decision files and the open-questions file. It didn't open them.\n\n**Lessons it will apply once a change exists**\n- Keep the plain-array response, and keep full-list behavior when `page` and `size` are both omitted.\n- Pages are zero-based. Reject `page < 0` and `size < 1`, and return HTTP 400 if only one parameter is given. Validate before calling the DAO.\n- Use parameterized `LIMIT ? OFFSET ?`, cap the size at 100, and sort with `id` as the tie-breaker.\n- Controller tests should assert `BAD_REQUEST`, check the exact DAO arguments, and prove the DAO is never called on invalid input.\n- Total-count metadata, a page envelope, frontend controls and collection pagination are deferred. Their presence would be a scope violation.\n\n**What I need from you:** Point me to the change, either as a branch name, a diff, or a worktree path. I'll then rerun the review."
+}

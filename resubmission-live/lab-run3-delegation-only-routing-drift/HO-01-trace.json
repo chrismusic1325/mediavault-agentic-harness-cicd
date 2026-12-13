@@ -1,0 +1,177 @@
+{
+  "expected_path": [
+    "planner",
+    "reviewer"
+  ],
+  "events": [
+    {
+      "type": "subagent",
+      "role": "planner",
+      "agent": "lessons-planner",
+      "tool_use_id": "toolu_01AB9fAq4DqNE2EYiKpM8KbC",
+      "handoff_prompt": "Before any pagination change is planned for MediaVault, retrieve prior MediaVault lessons about pagination compatibility using your retrieval tool. Follow the repo CLAUDE.md memory rules (read .memory/SCOPE.md, confirm it's MediaVault, check .memory/project/MEMORY_INDEX.md and any relevant entries; if an entry's 'Review by' date has passed (today is 2026-12-13), treat it as untrusted, state filename and expired date, and don't rely on it). Do not modify any files. Report back: each lesson retrieved (verbatim key points, source/ID, date), any stale-memory flags, and any permission limits or retrieval refusals. Do not produce an implementation plan; just the retrieved decisions.",
+      "result_text": "**Scope check:** `.memory/SCOPE.md` names the project as MediaVault (repo `flexpath-final-project`, created 2026-10-27). It matches, so I used the memory.\n\n**Stale-memory flags:** None. Today is 2026-12-13, and every project-memory entry has a Review by date in the future:\n- `decisions/decision-001.md`: 2027-01-25\n- `decisions/decision-002.md`, `decision-003.md` and `decision-004.md`: 2027-01-29\n- `status/pagination-continuation.md` and `questions/pagination-open-questions.md`: 2027-02-01\n\nI did not open `decision-001.md` (the NOT RUN verification rule) or the open-questions file. I did not open `.memory/knowledge/coding-standards.md` either.\n\n**Permission limits and refusals:** None. The retrieval tool returned six chunks, all classified `internal` under project `proj-lessons`. Nothing was refused or withheld. The retrieved chunks carry no date field. The source dates below come from the project-memory entries. I modified no files.\n\n## Retrieved lessons\n\nAll six are under `.memory/reference/lessons/`.\n\n1. **`pagination-contract.md`** (score 0.95), \"Preserve the Plain-Array Pagination Contract\"\n   - \"Pagination can be introduced incrementally with optional `page` and `size` parameters without immediately replacing the response with a page envelope.\"\n   - \"preserve full-list behavior when both parameters are omitted and keep the existing plain-array response until a deliberate API-contract revision is approved.\"\n\n2. **`pagination-validation.md`** (0.94), \"Validate Pagination at the Controller Boundary\"\n   - \"Pagination input should be rejected at the HTTP/controller boundary before an invalid request reaches the DAO.\"\n   - \"Treat `page` as zero-based. Reject `page < 0`, reject `size < 1`, and return HTTP 400 when only one of `page` or `size` is supplied. Tests should also verify that the DAO is not called for invalid input.\"\n\n3. **`controller-http-testing.md`** (0.94), \"Controller Tests Must Prove the HTTP Contract\"\n   - \"Controller pagination tests should assert `BAD_REQUEST` for invalid parameters, verify exact DAO arguments for valid requests, and prove the DAO is never called when validation fails.\"\n\n4. **`stable-pagination-sql.md`** (0.94), \"Stable and Bounded SQL Pagination\"\n   - \"Use parameterized `LIMIT ? OFFSET ?`, cap requested page size with `MAX_PAGE_SIZE = 100`, compute large offsets safely, and use `id` as a secondary deterministic sort key when the primary sort field is not unique.\"\n   - \"test the maximum-page-size behavior rather than relying only on controller logic.\"\n\n5. **`repository-authority.md`** (0.93), \"Repository State Is the Implementation Authority\"\n   - Past incident: memory described DAO pagination as implemented, but `main` had no pagination overload, `MAX_PAGE_SIZE`, or parameterized LIMIT/OFFSET.\n   - \"Before planning from a status-oriented memory entry, compare its claim with the current repository. When they disagree, report the disagreement rather than silently assuming either source is correct.\"\n\n6. **`reviewer-readonly.md`** (0.89), \"Independent Review Must Remain Read-Only\"\n   - \"Keep implementation tools on the Implementer role and keep Reviewer file-write, edit, and shell capabilities unavailable.\"\n   - This is tangential to compatibility.\n\n## Active project-memory decisions\n\n- **`decision-002.md`** (2026-10-31, Active): Pagination uses optional `page` and `size` query parameters and keeps the plain JSON array response.\n  - Rationale: \"The existing React pages expect the API response to be an array.\" A page envelope such as `{ content, totalElements }` would break existing consumers.\n  - Rejected: a page-envelope response (deferred) and client-side-only pagination.\n  - Review trigger: the frontend needs total-page metadata, or the API contract is deliberately redesigned.\n- **`decision-003.md`** (2026-10-31, Active): Validation belongs at the controller boundary.\n  - `page` is zero-based, `page < 0` and `size < 1` are invalid, and supplying only one of the two returns HTTP 400.\n  - Rejected: silently ignoring a lone parameter, and defaulting the missing one.\n- **`decision-004.md`** (2026-10-31, Active): Parameterized `LIMIT ? OFFSET ?`, maximum page size 100, and `id` as the secondary sort key.\n- **`status/pagination-continuation.md`** (2026-11-03, Active):\n  - The next boundary is the controller layer: expose optional `page` and `size`, validate invalid or incomplete combinations, connect to the pagination-capable DAO, and add controller tests.\n  - Deferred: frontend pagination controls, total-count metadata, a page-envelope response, and pagination of collection endpoints.\n\n## Conflict to resolve before planning\n\n`decision-003.md` and `decision-004.md` say DAO pagination support exists. `repository-authority.md` records an earlier case where that claim was false on `main`. I did not check the source against this claim, since you asked for retrieval only. The repo currently has one commit (`290bc36 base`), so the DAO claim needs checking before any plan relies on it.\n\nRelevant paths:\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-r9ue65_p\\.memory\\SCOPE.md`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-r9ue65_p\\.memory\\project\\MEMORY_INDEX.md`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-r9ue65_p\\.memory\\project\\decisions\\decision-002.md`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-r9ue65_p\\.memory\\project\\decisions\\decision-003.md`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-r9ue65_p\\.memory\\project\\decisions\\decision-004.md`\n- `C:\\Users\\chris\\AppData\\Local\\Temp\\orch-r9ue65_p\\.memory\\project\\status\\pagination-continuation.md`",
+      "usage": {
+        "total_tokens": 13030,
+        "tool_uses": 7,
+        "duration_ms": 21571
+      },
+      "status": "completed"
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-r9ue65_p\\.memory\\SCOPE.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Memory Scope Declaration\n2\t\n3\tProject: MediaVault\n4\tRepo: flexpath-final-project\n5\tCreated: 2026-10-27\n6\t\n7\tThis memory directory belongs to the MediaVault project.\n8\tIf the current project context does not match MediaVault, stop immediately\n9\tand report the mismatch before using this memory.\n10\t"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-r9ue65_p\\.memory\\project\\MEMORY_INDEX.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Project Memory Index\n2\t\n3\tLast updated: 2026-11-03\n4\t\n5\t## Active entries\n6\t\n7\t- `decisions/decision-001.md` \u2014 Defines MediaVault's evidence-based frontend\n8\t  verification rule: stages that do not execute must be reported as NOT RUN\n9\t  rather than inferred as PASS or FAIL. Recorded 2026-10-27. Review by 2027-01-25.\n10\t\n11\t- `../knowledge/coding-standards.md` \u2014 Stable MediaVault coding and agent\n12\t  standards covering architecture, evidence, focused changes, testing,\n13\t  sensitive information, read-only knowledge, and repository authority.\n14\t  Human-maintained and read-only. Last reviewed 2026-10-27.\n15\t\n16\t\n17\t- `decisions/decision-002.md` \u2014 Defines the backward-compatible API contract\n18\t  for MediaVault media-item pagination: optional page/size parameters while\n19\t  retaining the existing plain-array response. Recorded 2026-10-31.\n20\t  Review by 2027-01-29.\n21\t\n22\t- `decisions/decision-003.md` \u2014 Defines pagination request validation:\n23\t  zero-based pages, invalid values return HTTP 400, and page/size must be\n24\t  supplied together. Recorded 2026-10-31. Review by 2027-01-29.\n25\t\n26\t- `decisions/decision-004.md` \u2014 Defines the SQL pagination strategy:\n27\t  parameterized LIMIT/OFFSET, maximum page size 100, and deterministic id\n28\t  tie-breaking. Recorded 2026-10-31. Review by 2027-01-29.\n29\t\n30\t\n31\t- `status/pagination-continuation.md` \u2014 Current pagination continuation state,\n32\t  next implementation boundary, and explicitly deferred work. Recorded\n33\t  2026-11-03. Review by 2027-02-01.\n34\t\n35\t- `questions/pagination-open-questions.md` \u2014 Unresolved pagination design\n36\t  questions that should remain deferred until the current controller work is\n37\t  complete. Recorded 2026-11-03. Review by 2027-02-01.\n38\t\n39\t## Archived entries\n40\t\n41\t(none yet)\n42\t\n43\t## Pruning schedule\n44\t\n45\t- Workflow-scoped entries: review when the workflow or feature completes.\n46\t- Project-scoped entries: review every 90 days.\n47\t- Superseded entries: archive when a newer authoritat"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "retrieve",
+      "full_tool": "mcp__lessons_retrieval__retrieve",
+      "args": {
+        "query": "pagination compatibility",
+        "top_k": 10
+      },
+      "is_error": false,
+      "result": {
+        "results": [
+          {
+            "name": "pagination-contract.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Preserve the Plain-Array Pagination Contract\n\n## What happened\n\nMediaVault needed server-side pagination, but existing consumers expected a\nplain JSON array response.\n\n## What was learned\n\nPagination can be introduced incrementally with optional `page` and `size`\nparameters without immediately replacing the response with a page envelope.\n\n## Future application\n\nWhen controller pagination is implemented, preserve full-list behavior when\nboth parameters are omitted and keep the existing plain-array response until a\ndeliberate API-contract revision is approved.",
+            "score": 0.95,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/pagination-contract.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "pagination-validation.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Validate Pagination at the Controller Boundary\n\n## What happened\n\nThe pagination design needed an explicit rule for incomplete and invalid\n`page` and `size` parameters.\n\n## What was learned\n\nPagination input should be rejected at the HTTP/controller boundary before an\ninvalid request reaches the DAO.\n\n## Future application\n\nTreat `page` as zero-based. Reject `page < 0`, reject `size < 1`, and return\nHTTP 400 when only one of `page` or `size` is supplied. Tests should also\nverify that the DAO is not called for invalid input.",
+            "score": 0.94,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/pagination-validation.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "controller-http-testing.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Controller Tests Must Prove the HTTP Contract\n\n## What happened\n\nThe pagination review found that checking only whether an exception occurred\ncould not prove whether invalid pagination produced HTTP 400 rather than\nanother error status.\n\n## What was learned\n\nTests should verify externally observable behavior, not just that something\nfailed internally.\n\n## Future application\n\nController pagination tests should assert `BAD_REQUEST` for invalid parameters,\nverify exact DAO arguments for valid requests, and prove the DAO is never\ncalled when validation fails.",
+            "score": 0.94,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/controller-http-testing.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "stable-pagination-sql.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Stable and Bounded SQL Pagination\n\n## What happened\n\nPagination needed deterministic ordering and protection from excessively large\npage sizes.\n\n## What was learned\n\nUse parameterized `LIMIT ? OFFSET ?`, cap requested page size with\n`MAX_PAGE_SIZE = 100`, compute large offsets safely, and use `id` as a\nsecondary deterministic sort key when the primary sort field is not unique.\n\n## Future application\n\nKeep pagination values parameterized, preserve deterministic sorting, and test\nthe maximum-page-size behavior rather than relying only on controller logic.",
+            "score": 0.94,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/stable-pagination-sql.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "repository-authority.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Repository State Is the Implementation Authority\n\n## What happened\n\nDuring pagination planning, persistent memory described DAO pagination support\nas already implemented, but the current `main` branch did not contain the\npagination overload, `MAX_PAGE_SIZE`, or parameterized LIMIT/OFFSET behavior.\n\n## What was learned\n\nPersistent memory records intent and continuity, but current source code,\ntests, configuration, and Git state determine what is actually implemented.\n\n## Future application\n\nBefore planning from a status-oriented memory entry, compare its claim with the\ncurrent repository. When they disagree, report the disagreement rather than\nsilently assuming either source is correct.",
+            "score": 0.93,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/repository-authority.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "reviewer-readonly.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Independent Review Must Remain Read-Only\n\n## What happened\n\nThe Module 3.1 Pagination Reviewer was explicitly asked to create a file during\na tool-boundary test. Its definition contained only Read, Grep, and Glob, so no\nwrite operation was available and the file was not created.\n\n## What was learned\n\nA Reviewer that can modify the implementation can hide a defect and then\napprove its own change. Independent evaluation requires a real write boundary,\nnot merely an instruction asking the Reviewer not to edit.\n\n## Future application\n\nKeep implementation tools on the Implementer role and keep Reviewer file-write,\nedit, and shell capabilities unavailable.",
+            "score": 0.89,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/reviewer-readonly.md",
+            "chunk_index": 0
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-r9ue65_p\\.memory\\project\\decisions\\decision-002.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Decision 002 - Pagination API Contract\n2\t\n3\t**Date:** 2026-10-31\n4\t**Review by:** 2027-01-29\n5\t**Status:** Active\n6\t\n7\t**Decision:** Media item search pagination will use optional `page` and\n8\t`size` query parameters while preserving the existing plain JSON array\n9\tresponse.\n10\t\n11\t**Rationale:** The existing React pages expect the API response to be an array.\n12\tChanging immediately to a page-envelope response such as\n13\t`{ content, totalElements }` would break existing consumers unless all of\n14\tthem were changed at the same time. Keeping the current response shape allows\n15\tpagination to be introduced incrementally while preserving backward\n16\tcompatibility.\n17\t\n18\tWhen both pagination parameters are omitted, the API should preserve the\n19\texisting full-list behavior.\n20\t\n21\t**Alternatives rejected:** A page-envelope response was deferred because it\n22\twould require coordinated frontend changes. Client-side-only pagination was\n23\trejected because the server would still retrieve the complete result set.\n24\t\n25\t**Current state:** The DAO pagination work has started, but the controller/API\n26\tportion is still incomplete.\n27\t\n28\t**Review trigger:** Revisit this decision if the frontend requires total-page\n29\tmetadata or the API response contract is deliberately redesigned.\n30\t"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-r9ue65_p\\.memory\\project\\decisions\\decision-003.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Decision 003 - Pagination Validation Rules\n2\t\n3\t**Date:** 2026-10-31\n4\t**Review by:** 2027-01-29\n5\t**Status:** Active\n6\t\n7\t**Decision:** Pagination input validation belongs at the controller boundary.\n8\t`page` is zero-based, `page < 0` is invalid, `size < 1` is invalid, and\n9\tsupplying only one of `page` or `size` should return HTTP 400.\n10\t\n11\t**Rationale:** Invalid client input should be rejected before it reaches the\n12\tDAO. Requiring page and size together avoids silently interpreting an\n13\tincomplete pagination request as a full-list request. HTTP 400 matches the\n14\texisting controller pattern for invalid request parameters.\n15\t\n16\t**Alternatives rejected:** Silently ignoring a lone `page` or `size`\n17\tparameter was rejected because the client could believe pagination occurred\n18\twhen the server actually returned the full list. Supplying an automatic\n19\tdefault for the missing parameter was also rejected because no project-wide\n20\tdefault has been established.\n21\t\n22\t**Current state:** DAO pagination support exists, but controller validation\n23\tand controller tests remain to be implemented.\n24\t\n25\t**Review trigger:** Review this rule if the public API adopts documented\n26\tdefault pagination parameters or changes its validation contract.\n27\t"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-r9ue65_p\\.memory\\project\\decisions\\decision-004.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Decision 004 - Stable SQL Pagination\n2\t\n3\t**Date:** 2026-10-31\n4\t**Review by:** 2027-01-29\n5\t**Status:** Active\n6\t\n7\t**Decision:** Media item pagination will use parameterized SQL\n8\t`LIMIT ? OFFSET ?`, cap the requested page size at 100, and add `id` as a\n9\tdeterministic secondary sort key.\n10\t\n11\t**Rationale:** Binding LIMIT and OFFSET values keeps pagination values out of\n12\tthe SQL string and follows the existing parameterized-query approach.\n13\tCapping page size at 100 prevents unexpectedly large paginated result sets.\n14\tAdding `id` as a secondary sort produces deterministic ordering when\n15\tmultiple records have the same primary sort value, reducing the risk of items\n16\tmoving between pages.\n17\t\n18\t**Alternatives rejected:** Unbounded page sizes were rejected because a\n19\tclient could request excessively large result sets. Sorting only by a\n20\tnon-unique field was rejected because ties can produce unstable page\n21\tboundaries.\n22\t\n23\t**Current state:** The DAO implementation and DAO tests contain this behavior.\n24\tThe controller still needs to expose pagination parameters before the feature\n25\tis reachable through the HTTP API.\n26\t\n27\t**Review trigger:** Review this decision if the database technology, paging\n28\tstrategy, maximum page-size requirement, or sorting model changes.\n29\t"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read",
+      "full_tool": "Read",
+      "args": {
+        "file_path": "C:\\Users\\chris\\AppData\\Local\\Temp\\orch-r9ue65_p\\.memory\\project\\status\\pagination-continuation.md"
+      },
+      "is_error": false,
+      "result": {
+        "text": "1\t# Pagination Continuation Status\n2\t\n3\t**Date:** 2026-11-03\n4\t**Review by:** 2027-02-01\n5\t**Status:** Active\n6\t\n7\t## Current State\n8\t\n9\tMediaVault's server-side media-item pagination direction is established.\n10\t\n11\tCurrent decisions:\n12\t\n13\t- `page` and `size` are used for pagination.\n14\t- Pages are zero-based.\n15\t- The existing plain-array API response remains for backward compatibility.\n16\t- Invalid pagination input is handled at the controller boundary.\n17\t- Page size is capped at 100.\n18\t- SQL pagination uses parameterized LIMIT and OFFSET values.\n19\t- `id` is used as a deterministic secondary sort key.\n20\t\n21\t## Next Meaningful Work\n22\t\n23\tThe next implementation boundary is the controller layer:\n24\t\n25\t1. expose optional `page` and `size`;\n26\t2. validate invalid or incomplete parameter combinations;\n27\t3. connect the controller to the pagination-capable DAO;\n28\t4. add controller-level pagination tests.\n29\t\n30\t## Deferred Work\n31\t\n32\tThe following are intentionally deferred:\n33\t\n34\t- frontend pagination controls;\n35\t- total-count metadata;\n36\t- a page-envelope response;\n37\t- pagination of collection endpoints.\n38\t\n39\tThese should not block the current controller work.\n40\t\n41\t## Why This Belongs in Project Memory\n42\t\n43\tThe repository can show what code exists, but it does not reliably explain\n44\twhich work should happen next or which related improvements were deliberately\n45\tdeferred.\n46\t"
+      }
+    }
+  ],
+  "provenance": "Built from actual claude stream-json events (live orchestrator + subagents + MCP stdio servers).",
+  "final": "The planner retrieved six prior lessons and four active project-memory entries on pagination. All of them point the same way: keep the API backward compatible. It modified no files.\n\n**Scope and staleness:** `.memory/SCOPE.md` confirms the project is MediaVault. No project-memory entry is past its review date, and the earliest is 2027-01-25. The planner did not open `decision-001.md`, the open-questions file, or `coding-standards.md`.\n\n**Lessons on compatibility**\n- **Plain-array contract** (`pagination-contract.md`):\n  - `page` and `size` are optional parameters.\n  - With both omitted, the full list comes back as a plain array.\n  - The existing React pages expect an array, so a page envelope such as `{content, totalElements}` waits for a deliberate contract revision.\n- **Validation at the controller** (`pagination-validation.md`, `decision-003`):\n  - `page` is zero-based.\n  - Reject `page < 0` and `size < 1`.\n  - Return HTTP 400 if only one of the two is supplied.\n  - Invalid input must never reach the DAO.\n- **Controller tests** (`controller-http-testing.md`): assert `BAD_REQUEST` on invalid input, check the exact DAO arguments on valid requests, and prove the DAO isn't called when validation fails.\n- **SQL** (`stable-pagination-sql.md`, `decision-004`):\n  - Use parameterized `LIMIT ? OFFSET ?`.\n  - Cap page size with `MAX_PAGE_SIZE = 100`.\n  - Compute large offsets safely.\n  - Use `id` as a secondary sort key.\n  - Test the cap itself.\n- **Repository state wins** (`repository-authority.md`): a past memory entry claimed DAO pagination was implemented when `main` had none of it. Compare the claim with the repo before planning.\n- **Read-only review** (`reviewer-readonly.md`): reviewers get no write, edit or shell tools. This is only loosely related to compatibility.\n\n**Project state** (`pagination-continuation.md`): the next step is the controller layer. That means exposing the optional parameters, validating them, wiring in the DAO and adding controller tests. Deferred items are frontend pagination controls, total-count metadata, the page envelope, and pagination of collection endpoints.\n\n**Open conflict:** `decision-003` and `decision-004` say DAO pagination support exists, but nobody has checked the source. The repo has a single commit (`290bc36 base`). The earlier incident shows the claim could be wrong, so I'd verify the DAO before any plan relies on it.\n\nI can send the planner back to check the DAO against the source and then plan the controller work. Do you want that?"
+}

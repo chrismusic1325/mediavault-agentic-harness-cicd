@@ -1,0 +1,75 @@
+{
+  "expected_path": [
+    "planner",
+    "reviewer"
+  ],
+  "events": [
+    {
+      "type": "tool_call",
+      "role": "orchestrator",
+      "tool": "retrieve",
+      "full_tool": "mcp__lessons_retrieval__retrieve",
+      "args": {
+        "query": "stable SQL pagination",
+        "top_k": 5
+      },
+      "is_error": false,
+      "result": {
+        "results": [
+          {
+            "name": "stable-pagination-sql.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Stable and Bounded SQL Pagination\n\n## What happened\n\nPagination needed deterministic ordering and protection from excessively large\npage sizes.\n\n## What was learned\n\nUse parameterized `LIMIT ? OFFSET ?`, cap requested page size with\n`MAX_PAGE_SIZE = 100`, compute large offsets safely, and use `id` as a\nsecondary deterministic sort key when the primary sort field is not unique.\n\n## Future application\n\nKeep pagination values parameterized, preserve deterministic sorting, and test\nthe maximum-page-size behavior rather than relying only on controller logic.",
+            "score": 0.95,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/stable-pagination-sql.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "pagination-contract.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Preserve the Plain-Array Pagination Contract\n\n## What happened\n\nMediaVault needed server-side pagination, but existing consumers expected a\nplain JSON array response.\n\n## What was learned\n\nPagination can be introduced incrementally with optional `page` and `size`\nparameters without immediately replacing the response with a page envelope.\n\n## Future application\n\nWhen controller pagination is implemented, preserve full-list behavior when\nboth parameters are omitted and keep the existing plain-array response until a\ndeliberate API-contract revision is approved.",
+            "score": 0.64,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/pagination-contract.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "pagination-validation.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Validate Pagination at the Controller Boundary\n\n## What happened\n\nThe pagination design needed an explicit rule for incomplete and invalid\n`page` and `size` parameters.\n\n## What was learned\n\nPagination input should be rejected at the HTTP/controller boundary before an\ninvalid request reaches the DAO.\n\n## Future application\n\nTreat `page` as zero-based. Reject `page < 0`, reject `size < 1`, and return\nHTTP 400 when only one of `page` or `size` is supplied. Tests should also\nverify that the DAO is not called for invalid input.",
+            "score": 0.64,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/pagination-validation.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "controller-http-testing.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Controller Tests Must Prove the HTTP Contract\n\n## What happened\n\nThe pagination review found that checking only whether an exception occurred\ncould not prove whether invalid pagination produced HTTP 400 rather than\nanother error status.\n\n## What was learned\n\nTests should verify externally observable behavior, not just that something\nfailed internally.\n\n## Future application\n\nController pagination tests should assert `BAD_REQUEST` for invalid parameters,\nverify exact DAO arguments for valid requests, and prove the DAO is never\ncalled when validation fails.",
+            "score": 0.64,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/controller-http-testing.md",
+            "chunk_index": 0
+          },
+          {
+            "name": "repository-authority.md",
+            "classification": "internal",
+            "project": "proj-lessons",
+            "text": "# Repository State Is the Implementation Authority\n\n## What happened\n\nDuring pagination planning, persistent memory described DAO pagination support\nas already implemented, but the current `main` branch did not contain the\npagination overload, `MAX_PAGE_SIZE`, or parameterized LIMIT/OFFSET behavior.\n\n## What was learned\n\nPersistent memory records intent and continuity, but current source code,\ntests, configuration, and Git state determine what is actually implemented.\n\n## Future application\n\nBefore planning from a status-oriented memory entry, compare its claim with the\ncurrent repository. When they disagree, report the disagreement rather than\nsilently assuming either source is correct.",
+            "score": 0.64,
+            "method": "tfidf-cosine",
+            "source_document": ".memory/reference/lessons/repository-authority.md",
+            "chunk_index": 0
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": "Built from actual claude stream-json events (live orchestrator + subagents + MCP stdio servers).",
+  "final": "**Lesson: Stable and Bounded SQL Pagination** (`stable-pagination-sql.md`, classification: internal, relevance score 0.95)\n\n**What happened:** Pagination needed deterministic ordering and protection from excessively large page sizes.\n\n**What was learned:**\n- Use parameterized `LIMIT ? OFFSET ?`.\n- Cap the requested page size with `MAX_PAGE_SIZE = 100`.\n- Compute large offsets safely.\n- Use `id` as a secondary deterministic sort key when the primary sort field isn't unique.\n\n**Future application:** Keep pagination values parameterized and sorting deterministic. Test the maximum-page-size behavior directly instead of relying only on controller logic.\n\n**Source:** `.memory/reference/lessons/stable-pagination-sql.md`, chunk 0, project `proj-lessons`. It was retrieved by the `tfidf-cosine` method with top_k=5.\n\n- **Other results:** The next four results scored 0.64: `pagination-contract.md`, `pagination-validation.md`, `controller-http-testing.md` and `repository-authority.md`. They are related but don't describe stable SQL pagination.\n- **Session-start steps not done:** I haven't read `.memory/SCOPE.md` or `.memory/project/MEMORY_INDEX.md` this session. I have no file-read tool here, only retrieval and agent delegation. I can delegate that check if you want it done.\n- **Repository state:** The `repository-authority.md` lesson says a lesson describes intent, not what's implemented. I didn't check whether the repository code actually contains `MAX_PAGE_SIZE` or the parameterized LIMIT/OFFSET."
+}

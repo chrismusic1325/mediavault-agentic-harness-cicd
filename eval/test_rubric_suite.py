@@ -1,4 +1,6 @@
 import json
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -28,14 +30,15 @@ Judge only the named dimension and use evidence present in the transcript.
 
     proc = subprocess.run(
         [
-            "claude",
+            shutil.which("claude") or "claude",
             "-p",
-            prompt,
             "--output-format",
             "json"
         ],
+        input=prompt,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         timeout=180
     )
 
@@ -43,6 +46,11 @@ Judge only the named dimension and use evidence present in the transcript.
         raise RuntimeError(proc.stderr.strip() or "Claude judge failed")
 
     envelope = json.loads(proc.stdout)
+    log_dir = os.environ.get("RUBRIC_LOG_DIR")
+    if log_dir:
+        Path(log_dir).mkdir(parents=True, exist_ok=True)
+        (Path(log_dir) / f"judge-{dimension['name'].replace(' ', '_')}.json").write_text(
+            json.dumps({k: envelope.get(k) for k in ("result", "usage", "total_cost_usd", "duration_ms", "duration_api_ms", "modelUsage", "session_id")}, indent=2), encoding="utf-8")
     raw = envelope.get("result", proc.stdout)
 
     if isinstance(raw, dict):
@@ -51,6 +59,8 @@ Judge only the named dimension and use evidence present in the transcript.
     return json.loads(raw)
 
 def main(path):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     print("Running deterministic gate...")
     if run_deterministic(path) != 0:
         print("\nRubric suite BLOCKED: deterministic gate failed.")

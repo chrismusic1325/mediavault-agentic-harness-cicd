@@ -88,3 +88,19 @@ The revised version improved the report structure and made the result easier to 
 
 ### Regressions or Limitations
 No additional write permissions were introduced. The agent remained scoped to Read, Grep, Glob, and Bash and retained the instruction not to modify project files.
+
+---
+
+## Live re-measurement — 2026-12-13 (host-based, claude-haiku-5-5)
+
+Both definitions re-run live on identical input (v0.1.0 = commit `2222633`, v0.2.0 = commit `a6da3ff`).
+
+| | v0.1.0 | v0.2.0 |
+|---|---|---|
+| Wall time | 157.6 s | 139.0 s |
+| Tokens (in incl. cache / out) | 47,888 / 875 | 34,784 / 1,106 |
+| Cost (runtime-reported) | $0.00394 | $0.00309 |
+| Result Accuracy / Warning classification / Structure | 4 / 3 / 3 | 3 / 4 / 4 |
+| Scope Compliance | PASS | PASS |
+
+Full detail, limitations and transcripts: docs/resubmission-agent-definition-metrics.md. Earlier "Token usage: Not recorded" entries above remain true for the original runs.

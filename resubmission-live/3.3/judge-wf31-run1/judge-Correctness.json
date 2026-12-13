@@ -1,0 +1,59 @@
+{
+  "result": "{\"score\": 4, \"justification\": \"The implementation exactly matches the spec. page defaults to 0 and size to 10. Number.isInteger rejects strings, null, NaN and fractions. page < 0 is rejected. size must be an integer in 1..100, with MAX_PAGE_SIZE as a named constant. Oversized values throw instead of being clamped, and both arguments are validated before slicing. getTasks and the other existing exports are unchanged. The tests cover the default call, page 1, the last partial page, a custom size, a past-end page, an empty array, size 100 accepted, size 101 rejected, and each invalid page and size value, asserting RangeError. The tester ran the suite and reported 12 of 12 passing with no failures, which is real evidence for the claims. The lessons retrieved (zero-based pages, rejecting page<0 and size<1, MAX_PAGE_SIZE=100, testing the maximum) were applied correctly. The controller-level lessons (HTTP 400, DAO) were sensibly adapted to a pure function, so applying them this way is not an error. The stored lesson accurately reflects what was done. I found no errors or unsupported claims.\"}",
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 32470,
+    "cache_read_input_tokens": 19885,
+    "output_tokens": 390,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 32470,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 390,
+        "cache_read_input_tokens": 19885,
+        "cache_creation_input_tokens": 32470,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 32470
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "total_cost_usd": 0.1357725,
+  "duration_ms": 7065,
+  "duration_api_ms": 4325,
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 390,
+      "cacheReadInputTokens": 19885,
+      "cacheCreationInputTokens": 32470,
+      "webSearchRequests": 0,
+      "costUSD": 0.1357725,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 32470,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "session_id": "e3fd328e-8d46-49f3-a398-a96c59ba6a76"
+}

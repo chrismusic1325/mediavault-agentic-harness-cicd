@@ -1,0 +1,716 @@
+diff --git a/backend/src/main/java/org/example/controllers/MediaItemController.java b/backend/src/main/java/org/example/controllers/MediaItemController.java
+index cbe614b..a065a4f 100644
+--- a/backend/src/main/java/org/example/controllers/MediaItemController.java
++++ b/backend/src/main/java/org/example/controllers/MediaItemController.java
+@@ -35,7 +35,22 @@ public class MediaItemController {
+             @RequestParam(defaultValue = "createdDate")
+             String sortBy,
+             @RequestParam(defaultValue = "desc")
+-            String direction) {
++            String direction,
++            @RequestParam(required = false) Integer page,
++            @RequestParam(required = false) Integer size) {
++
++        validatePaging(page, size);
++
++        if (page == null) {
++            return mediaItemDao.search(
++                    null,
++                    false,
++                    title,
++                    creator,
++                    mediaType,
++                    sortBy,
++                    direction);
++        }
+ 
+         return mediaItemDao.search(
+                 null,
+@@ -44,7 +59,9 @@ public class MediaItemController {
+                 creator,
+                 mediaType,
+                 sortBy,
+-                direction);
++                direction,
++                page,
++                size);
+     }
+ 
+     @GetMapping
+@@ -57,7 +74,22 @@ public class MediaItemController {
+             @RequestParam(defaultValue = "createdDate")
+             String sortBy,
+             @RequestParam(defaultValue = "desc")
+-            String direction) {
++            String direction,
++            @RequestParam(required = false) Integer page,
++            @RequestParam(required = false) Integer size) {
++
++        validatePaging(page, size);
++
++        if (page == null) {
++            return mediaItemDao.search(
++                    principal.getName(),
++                    isAdmin(principal.getName()),
++                    title,
++                    creator,
++                    mediaType,
++                    sortBy,
++                    direction);
++        }
+ 
+         return mediaItemDao.search(
+                 principal.getName(),
+@@ -66,7 +98,9 @@ public class MediaItemController {
+                 creator,
+                 mediaType,
+                 sortBy,
+-                direction);
++                direction,
++                page,
++                size);
+     }
+ 
+     @GetMapping("/{id}")
+@@ -176,6 +210,31 @@ public class MediaItemController {
+         }
+     }
+ 
++    private void validatePaging(Integer page, Integer size) {
++        if (page == null && size == null) {
++            return;
++        }
++
++        if (page == null || size == null) {
++            throw new ResponseStatusException(
++                    HttpStatus.BAD_REQUEST,
++                    "page and size must be supplied together.");
++        }
++
++        if (page < 0) {
++            throw new ResponseStatusException(
++                    HttpStatus.BAD_REQUEST,
++                    "page must be zero or greater.");
++        }
++
++        if (size < 1 || size > MediaItemDao.MAX_PAGE_SIZE) {
++            throw new ResponseStatusException(
++                    HttpStatus.BAD_REQUEST,
++                    "size must be between 1 and "
++                            + MediaItemDao.MAX_PAGE_SIZE + ".");
++        }
++    }
++
+     private void ensureOwnerOrAdmin(
+             String owner,
+             Principal principal) {
+diff --git a/backend/src/main/java/org/example/daos/MediaItemDao.java b/backend/src/main/java/org/example/daos/MediaItemDao.java
+index 54d6419..c647588 100644
+--- a/backend/src/main/java/org/example/daos/MediaItemDao.java
++++ b/backend/src/main/java/org/example/daos/MediaItemDao.java
+@@ -13,6 +13,8 @@ import java.util.List;
+ 
+ @Component
+ public class MediaItemDao {
++    public static final int MAX_PAGE_SIZE = 100;
++
+     private final JdbcTemplate jdbcTemplate;
+ 
+     public MediaItemDao(DataSource dataSource) {
+@@ -39,12 +41,88 @@ public class MediaItemDao {
+             String sortBy,
+             String direction) {
+ 
++        List<Object> parameters = new ArrayList<>();
++
+         StringBuilder sql =
+-                new StringBuilder(
+-                        "SELECT * FROM media_items WHERE 1=1");
++                filteredQuery(
++                        viewer,
++                        admin,
++                        title,
++                        creator,
++                        mediaType,
++                        parameters);
++
++        sql.append(" ORDER BY ")
++                .append(sortColumn(sortBy))
++                .append(" ")
++                .append(sortDirection(direction));
++
++        return jdbcTemplate.query(
++                sql.toString(),
++                this::map,
++                parameters.toArray());
++    }
++
++    public List<MediaItem> search(
++            String viewer,
++            boolean admin,
++            String title,
++            String creator,
++            String mediaType,
++            String sortBy,
++            String direction,
++            int page,
++            int size) {
++
++        if (page < 0) {
++            throw new IllegalArgumentException(
++                    "page must be zero or greater.");
++        }
++
++        if (size < 1 || size > MAX_PAGE_SIZE) {
++            throw new IllegalArgumentException(
++                    "size must be between 1 and "
++                            + MAX_PAGE_SIZE + ".");
++        }
+ 
+         List<Object> parameters = new ArrayList<>();
+ 
++        StringBuilder sql =
++                filteredQuery(
++                        viewer,
++                        admin,
++                        title,
++                        creator,
++                        mediaType,
++                        parameters);
++
++        sql.append(" ORDER BY ")
++                .append(sortColumn(sortBy))
++                .append(" ")
++                .append(sortDirection(direction))
++                .append(", id ASC LIMIT ? OFFSET ?");
++
++        parameters.add(size);
++        parameters.add((long) page * size);
++
++        return jdbcTemplate.query(
++                sql.toString(),
++                this::map,
++                parameters.toArray());
++    }
++
++    private StringBuilder filteredQuery(
++            String viewer,
++            boolean admin,
++            String title,
++            String creator,
++            String mediaType,
++            List<Object> parameters) {
++
++        StringBuilder sql =
++                new StringBuilder(
++                        "SELECT * FROM media_items WHERE 1=1");
++
+         if (!admin) {
+             if (viewer == null || viewer.isBlank()) {
+                 sql.append(" AND is_public = TRUE");
+@@ -73,15 +151,7 @@ public class MediaItemDao {
+             parameters.add(mediaType.trim());
+         }
+ 
+-        sql.append(" ORDER BY ")
+-                .append(sortColumn(sortBy))
+-                .append(" ")
+-                .append(sortDirection(direction));
+-
+-        return jdbcTemplate.query(
+-                sql.toString(),
+-                this::map,
+-                parameters.toArray());
++        return sql;
+     }
+ 
+     public MediaItem create(MediaItem item) {
+diff --git a/backend/src/test/java/org/example/controllers/MediaItemControllerTest.java b/backend/src/test/java/org/example/controllers/MediaItemControllerTest.java
+index 5b1fd9e..78c4685 100644
+--- a/backend/src/test/java/org/example/controllers/MediaItemControllerTest.java
++++ b/backend/src/test/java/org/example/controllers/MediaItemControllerTest.java
+@@ -4,6 +4,9 @@ import org.example.daos.MediaItemDao;
+ import org.example.daos.UserDao;
+ import org.example.models.MediaItem;
+ import org.junit.jupiter.api.Test;
++import org.springframework.http.HttpStatus;
++import org.springframework.test.web.servlet.MockMvc;
++import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+ import org.springframework.web.server.ResponseStatusException;
+ 
+ import java.security.Principal;
+@@ -12,6 +15,8 @@ import java.util.List;
+ import static org.junit.jupiter.api.Assertions.*;
+ import static org.mockito.ArgumentMatchers.*;
+ import static org.mockito.Mockito.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+ 
+ class MediaItemControllerTest {
+     private Principal principal(String name) {
+@@ -70,7 +75,9 @@ class MediaItemControllerTest {
+                         "creator",
+                         "Music",
+                         "title",
+-                        "asc"));
++                        "asc",
++                        null,
++                        null));
+ 
+         assertNotNull(
+                 controller.items(
+@@ -79,7 +86,279 @@ class MediaItemControllerTest {
+                         null,
+                         null,
+                         "createdDate",
+-                        "desc"));
++                        "desc",
++                        null,
++                        null));
++    }
++
++    private void assertPublicRejected(
++            Integer page,
++            Integer size) {
++
++        MediaItemDao itemDao =
++                mock(MediaItemDao.class);
++
++        MediaItemController controller =
++                new MediaItemController(
++                        itemDao,
++                        mock(UserDao.class));
++
++        ResponseStatusException ex =
++                assertThrows(
++                        ResponseStatusException.class,
++                        () ->
++                                controller.publicItems(
++                                        null,
++                                        null,
++                                        null,
++                                        "createdDate",
++                                        "desc",
++                                        page,
++                                        size));
++
++        assertEquals(
++                HttpStatus.BAD_REQUEST,
++                ex.getStatusCode());
++
++        verifyNoInteractions(itemDao);
++    }
++
++    private void assertPublicPaged(int page, int size) {
++        MediaItemDao itemDao =
++                mock(MediaItemDao.class);
++
++        List<MediaItem> expected =
++                List.of(item(1L, "alice", true));
++
++        when(itemDao.search(
++                null,
++                false,
++                "t",
++                "c",
++                "Music",
++                "title",
++                "asc",
++                page,
++                size))
++                .thenReturn(expected);
++
++        MediaItemController controller =
++                new MediaItemController(
++                        itemDao,
++                        mock(UserDao.class));
++
++        assertSame(
++                expected,
++                controller.publicItems(
++                        "t",
++                        "c",
++                        "Music",
++                        "title",
++                        "asc",
++                        page,
++                        size));
++
++        verify(itemDao).search(
++                null,
++                false,
++                "t",
++                "c",
++                "Music",
++                "title",
++                "asc",
++                page,
++                size);
++
++        verifyNoMoreInteractions(itemDao);
++    }
++
++    @Test
++    void omittedPagingUsesUnpaginatedSearch() {
++        MediaItemDao itemDao =
++                mock(MediaItemDao.class);
++
++        List<MediaItem> expected =
++                List.of(item(1L, "alice", true));
++
++        when(itemDao.search(
++                null,
++                false,
++                null,
++                null,
++                null,
++                "createdDate",
++                "desc"))
++                .thenReturn(expected);
++
++        MediaItemController controller =
++                new MediaItemController(
++                        itemDao,
++                        mock(UserDao.class));
++
++        assertSame(
++                expected,
++                controller.publicItems(
++                        null,
++                        null,
++                        null,
++                        "createdDate",
++                        "desc",
++                        null,
++                        null));
++
++        verify(itemDao).search(
++                null,
++                false,
++                null,
++                null,
++                null,
++                "createdDate",
++                "desc");
++
++        verifyNoMoreInteractions(itemDao);
++    }
++
++    @Test
++    void validPagingDelegatesExactArguments() {
++        assertPublicPaged(0, 10);
++        assertPublicPaged(0, 100);
++    }
++
++    @Test
++    void authenticatedValidPagingDelegatesExactArguments() {
++        MediaItemDao itemDao =
++                mock(MediaItemDao.class);
++
++        UserDao userDao =
++                mock(UserDao.class);
++
++        when(userDao.getRoles("alice"))
++                .thenReturn(List.of("USER"));
++
++        MediaItemController controller =
++                new MediaItemController(
++                        itemDao,
++                        userDao);
++
++        controller.items(
++                principal("alice"),
++                null,
++                null,
++                null,
++                "createdDate",
++                "desc",
++                2,
++                25);
++
++        verify(itemDao).search(
++                "alice",
++                false,
++                null,
++                null,
++                null,
++                "createdDate",
++                "desc",
++                2,
++                25);
++    }
++
++    @Test
++    void largePageWithMaxSizeIsAccepted() {
++        assertPublicPaged(Integer.MAX_VALUE, 100);
++    }
++
++    @Test
++    void negativePageIsRejected() {
++        assertPublicRejected(-1, 10);
++    }
++
++    @Test
++    void zeroSizeIsRejected() {
++        assertPublicRejected(0, 0);
++    }
++
++    @Test
++    void negativeSizeIsRejected() {
++        assertPublicRejected(0, -5);
++    }
++
++    @Test
++    void pageWithoutSizeIsRejected() {
++        assertPublicRejected(0, null);
++    }
++
++    @Test
++    void sizeWithoutPageIsRejected() {
++        assertPublicRejected(null, 10);
++    }
++
++    @Test
++    void sizeAboveMaximumIsRejected() {
++        assertPublicRejected(0, 101);
++    }
++
++    @Test
++    void maxIntegerSizeIsRejected() {
++        assertPublicRejected(0, Integer.MAX_VALUE);
++    }
++
++    @Test
++    void authenticatedInvalidPagingIsRejectedBeforeAnyLookup() {
++        MediaItemDao itemDao =
++                mock(MediaItemDao.class);
++
++        UserDao userDao =
++                mock(UserDao.class);
++
++        MediaItemController controller =
++                new MediaItemController(
++                        itemDao,
++                        userDao);
++
++        ResponseStatusException ex =
++                assertThrows(
++                        ResponseStatusException.class,
++                        () ->
++                                controller.items(
++                                        principal("alice"),
++                                        null,
++                                        null,
++                                        null,
++                                        "createdDate",
++                                        "desc",
++                                        0,
++                                        101));
++
++        assertEquals(
++                HttpStatus.BAD_REQUEST,
++                ex.getStatusCode());
++
++        verifyNoInteractions(itemDao);
++        verifyNoInteractions(userDao);
++    }
++
++    @Test
++    void nonNumericPageReturnsBadRequestThroughMvc()
++            throws Exception {
++
++        MediaItemDao itemDao =
++                mock(MediaItemDao.class);
++
++        MockMvc mvc =
++                MockMvcBuilders
++                        .standaloneSetup(
++                                new MediaItemController(
++                                        itemDao,
++                                        mock(UserDao.class)))
++                        .build();
++
++        mvc.perform(
++                        get("/api/items/public")
++                                .param("page", "abc")
++                                .param("size", "10"))
++                .andExpect(status().isBadRequest());
++
++        verifyNoInteractions(itemDao);
+     }
+ 
+     @Test
+diff --git a/backend/src/test/java/org/example/daos/MediaItemDaoTest.java b/backend/src/test/java/org/example/daos/MediaItemDaoTest.java
+index 3268b8e..a68a545 100644
+--- a/backend/src/test/java/org/example/daos/MediaItemDaoTest.java
++++ b/backend/src/test/java/org/example/daos/MediaItemDaoTest.java
+@@ -3,6 +3,7 @@ package org.example.daos;
+ import org.example.models.MediaItem;
+ import org.junit.jupiter.api.BeforeEach;
+ import org.junit.jupiter.api.Test;
++import org.mockito.ArgumentCaptor;
+ import org.springframework.dao.EmptyResultDataAccessException;
+ import org.springframework.jdbc.core.JdbcTemplate;
+ import org.springframework.jdbc.core.RowMapper;
+@@ -111,6 +112,161 @@ class MediaItemDaoTest {
+                         "desc"));
+     }
+ 
++    private ArgumentCaptor<String> sqlCaptor =
++            ArgumentCaptor.forClass(String.class);
++
++    private ArgumentCaptor<Object[]> paramsCaptor =
++            ArgumentCaptor.forClass(Object[].class);
++
++    private void captureQuery() {
++        verify(jdbc).query(
++                sqlCaptor.capture(),
++                any(RowMapper.class),
++                paramsCaptor.capture());
++    }
++
++    @Test
++    void paginatedSearchUsesParameterizedLimitOffsetAndIdTieBreak() {
++        when(jdbc.query(
++                anyString(),
++                any(RowMapper.class),
++                any(Object[].class)))
++                .thenReturn(List.of());
++
++        dao.search(
++                "alice",
++                false,
++                "song",
++                null,
++                null,
++                "title",
++                "asc",
++                3,
++                10);
++
++        captureQuery();
++
++        String sql = sqlCaptor.getValue();
++
++        assertTrue(sql.endsWith(
++                " ORDER BY title ASC, id ASC LIMIT ? OFFSET ?"));
++
++        assertArrayEquals(
++                new Object[] {
++                        "alice",
++                        "%song%",
++                        10,
++                        30L},
++                paramsCaptor.getValue());
++    }
++
++    @Test
++    void paginatedOffsetDoesNotOverflowInt() {
++        when(jdbc.query(
++                anyString(),
++                any(RowMapper.class),
++                any(Object[].class)))
++                .thenReturn(List.of());
++
++        dao.search(
++                null,
++                false,
++                null,
++                null,
++                null,
++                "createdDate",
++                "desc",
++                Integer.MAX_VALUE,
++                100);
++
++        captureQuery();
++
++        Object[] params = paramsCaptor.getValue();
++
++        assertEquals(
++                100,
++                params[params.length - 2]);
++
++        assertEquals(
++                (long) Integer.MAX_VALUE * 100,
++                params[params.length - 1]);
++    }
++
++    @Test
++    void paginatedSearchOrdersByRequestedColumnThenId() {
++        when(jdbc.query(
++                anyString(),
++                any(RowMapper.class),
++                any(Object[].class)))
++                .thenReturn(List.of());
++
++        dao.search(
++                "admin",
++                true,
++                null,
++                null,
++                null,
++                "creator",
++                "desc",
++                0,
++                5);
++
++        captureQuery();
++
++        assertTrue(sqlCaptor.getValue().contains(
++                " ORDER BY creator DESC, id ASC LIMIT ? OFFSET ?"));
++    }
++
++    @Test
++    void unpaginatedSearchHasNoLimitOrOffset() {
++        when(jdbc.query(
++                anyString(),
++                any(RowMapper.class),
++                any(Object[].class)))
++                .thenReturn(List.of());
++
++        dao.search(
++                null,
++                false,
++                null,
++                null,
++                null,
++                "title",
++                "asc");
++
++        captureQuery();
++
++        assertFalse(sqlCaptor.getValue().contains("LIMIT"));
++        assertFalse(sqlCaptor.getValue().contains("OFFSET"));
++    }
++
++    @Test
++    void paginatedSearchEnforcesPageSizeBounds() {
++        assertEquals(
++                100,
++                MediaItemDao.MAX_PAGE_SIZE);
++
++        assertThrows(
++                IllegalArgumentException.class,
++                () -> dao.search(
++                        null, false, null, null, null,
++                        "title", "asc", 0, 101));
++
++        assertThrows(
++                IllegalArgumentException.class,
++                () -> dao.search(
++                        null, false, null, null, null,
++                        "title", "asc", 0, 0));
++
++        assertThrows(
++                IllegalArgumentException.class,
++                () -> dao.search(
++                        null, false, null, null, null,
++                        "title", "asc", -1, 10));
++
++        verifyNoInteractions(jdbc);
++    }
++
+     @Test
+     void createUpdateDeleteDelegateToJdbc() {
+         MediaItem item =
