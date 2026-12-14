@@ -161,6 +161,7 @@ def retrieve(query, project="proj-lessons",
         best = literal_matches[0]
 
         result = dict(best[1])
+        result["raw_relevance"] = best[0]
         result["score"] = None
         result["method"] = "keyword"
         return [result]
@@ -186,6 +187,7 @@ def retrieve(query, project="proj-lessons",
             calibrated = min(calibrated, 0.64)
 
         result = dict(doc)
+        result["raw_relevance"] = raw
         result["score"] = calibrated
         result["method"] = "tfidf-cosine"
         results.append(result)

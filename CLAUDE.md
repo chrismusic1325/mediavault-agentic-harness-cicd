@@ -112,3 +112,6 @@ Access at `http://localhost:8501`.
 ## Gmail API Setup
 
 Place `credentials.json` (from Google Cloud Console) in your workspace directory. On first run it triggers OAuth and saves `token.json`. Both files should be in `.gitignore`.
+
+## Canonical reference index
+Use `.memory/reference/MEMORY_INDEX.md` for on-demand reference lookup. Respect classification and human ownership.

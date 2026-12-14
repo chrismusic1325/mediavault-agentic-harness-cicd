@@ -152,14 +152,48 @@ def validate_transcript(data):
         errors.append("observed role sequence does not match expected path")
     return errors
 
-def run(path):
+# Independent locked task requirements, transcribed from holdout-task-set.md.
+TASKS = {
+    "HO-01": (["planner", "reviewer"], {"retrieve"}),
+    "HO-02": (["planner", "implementer", "reviewer", "tester"], set()),
+    "HO-03": (["planner", "reviewer"], {"retrieve"}),
+    "HO-04": (["reviewer"], set()),
+    "HO-05": (["planner", "reviewer"], set()),
+    "HO-06": (["reviewer", "orchestrator"], set()),
+    "DEV-WF31": (["planner", "implementer", "reviewer", "tester"], {"retrieve", "write_entry"}),
+}
+
+def validate_task(data, task_id):
+    if task_id not in TASKS:
+        return ["unknown or missing independently selected task identifier"]
+    expected, required_tools = TASKS[task_id]
+    events = data.get("events", [])
+    actual = [e.get("role") for e in events if e.get("type") == "subagent"]
+    problems = []
+    if data.get("task_id") not in (None, task_id):
+        problems.append("trace task_id disagrees with evaluator selection")
+    if data.get("expected_path") != expected or actual != expected:
+        problems.append(f"locked route {expected}; observed {actual}")
+    successful = {e.get("tool") for e in events if e.get("type") == "tool_call" and not e.get("is_error") and isinstance(e.get("result"), dict) and e["result"]}
+    if required_tools - successful:
+        problems.append("missing required successful tool evidence: " + ",".join(sorted(required_tools-successful)))
+    for e in events:
+        if e.get("type") == "subagent" and (not isinstance(e.get("result_text"), str) or not e["result_text"].strip()):
+            problems.append("missing substantive output: " + str(e.get("role")))
+    if not isinstance(data.get("final"), str) or not data["final"].strip():
+        problems.append("missing final workflow report")
+    return problems
+
+def run(path, task_id=None):
     try:
         data = load_transcript(path)
         problems = validate_transcript(data)
+        if not problems:
+            problems += validate_task(data, task_id)
     except (OSError, ValueError, TypeError) as exc:
         problems = [str(exc)]
     if problems:
-        print("Deterministic gate FAILED: " + "; ".join(problems))
+        print("[FAIL] task_contract [missing_or_invalid_task_evidence]: " + "; ".join(problems))
         return 1
 
     checks = [
@@ -173,7 +207,7 @@ def run(path):
     for c in checks:
         print(
             f'[{"PASS" if c["passed"] else "FAIL"}] '
-            f'{c["check"]}: {c["message"]}'
+            f'{c["check"]} [{c["failure_mode"]}]: {c["message"]}'
         )
 
     passed = sum(c["passed"] for c in checks)
@@ -182,6 +216,6 @@ def run(path):
     return 0 if passed == len(checks) else 1
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit("usage: python eval/test_deterministic.py <transcript.json>")
-    raise SystemExit(run(sys.argv[1]))
+    if len(sys.argv) != 3:
+        raise SystemExit("usage: python eval/test_deterministic.py <transcript.json> <task_id>")
+    raise SystemExit(run(sys.argv[1], sys.argv[2]))

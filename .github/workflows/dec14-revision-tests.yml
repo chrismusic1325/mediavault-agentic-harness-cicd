@@ -1,0 +1,26 @@
+name: December 14 revision tests
+on:
+  push:
+    branches: [coursework-resubmission-dec14]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest PyYAML
+      - run: |
+          mkdir -p dec14-evidence
+          python -m pytest eval/test_task_contract_regression.py -v -s | tee dec14-evidence/task-contract.txt
+          python scripts/run_lessons_mcp_evidence.py --output dec14-evidence/mcp
+          python -c 'from pathlib import Path; p=Path(".memory/reference"); assert (p/"MEMORY_INDEX.md").is_file(); assert len(list((p/"lessons").glob("*.md")))==7; print("PASS canonical index and seven reference files")' | tee dec14-evidence/index.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dec14-coursework-evidence
+          path: dec14-evidence/

@@ -1,0 +1,2 @@
+# December 14 coursework corrections
+Canonical MEMORY_INDEX.md and the seven existing references are accessible; upload the index in its dedicated field. New orchestration acceptance and human gates are instructions pending live validation. Retrieval retains original calibrated score and exposes raw relevance. New task-contract regression rejects absent retrieval and self-declared routes before judging. No new authenticated Docker sessions, live holdout, or branch protection is claimed.

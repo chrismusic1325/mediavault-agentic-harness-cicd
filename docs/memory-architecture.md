@@ -137,3 +137,5 @@ layer because it behaves like a standard. I chose Project Memory because the
 rule was learned from an actual project iteration and may be refined as the
 verification workflow evolves. Stable coding and security rules remain in the
 human-controlled Knowledge layer.
+
+The canonical index is `.memory/reference/MEMORY_INDEX.md`, submitted in the dedicated attachment field `reference_memory_index_md`, separate from all seven documents.

@@ -58,11 +58,11 @@ Judge only the named dimension and use evidence present in the transcript.
 
     return json.loads(raw)
 
-def main(path):
+def main(path, task_id=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     print("Running deterministic gate...")
-    if run_deterministic(path) != 0:
+    if run_deterministic(path, task_id) != 0:
         print("\nRubric suite BLOCKED: deterministic gate failed.")
         return 1
 
@@ -95,6 +95,6 @@ def main(path):
     return 0 if passed else 1
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit("usage: python eval/test_rubric_suite.py <transcript.json>")
-    raise SystemExit(main(sys.argv[1]))
+    if len(sys.argv) != 3:
+        raise SystemExit("usage: python eval/test_rubric_suite.py <transcript.json> <task_id>")
+    raise SystemExit(main(sys.argv[1], sys.argv[2]))

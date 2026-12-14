@@ -73,3 +73,6 @@ response to evaluation failures.
 | Retrieval miss | HO-01 |
 | Schema validation failure | HO-03 |
 | Over-broad tool grant | HO-04 |
+
+## Revised evaluator contract (tasks unchanged)
+Pass task ID independently on the command line. `python eval/test_deterministic.py trace.json HO-01`; `python eval/test_rubric_suite.py trace.json HO-01`. The regression tests use a mocked judge solely to verify fail-closed invocation. HO-05 and HO-06 semantic evidence still requires substantive rubric evaluation.
