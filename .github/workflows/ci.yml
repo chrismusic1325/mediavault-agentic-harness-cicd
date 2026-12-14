@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, agentic-resubmission-2026-12-11]
+    branches: [main, agentic-resubmission-2026-12-11, coursework-resubmission-dec14]
   pull_request:
   workflow_dispatch:
 
@@ -96,8 +96,10 @@ jobs:
           if-no-files-found: ignore
 
   eval-gate:
+    name: Evaluation Gate
     runs-on: ubuntu-latest
     needs: change-type-check
+    if: needs.change-type-check.outputs.requires-governed-check == 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -106,23 +108,32 @@ jobs:
       - run: pip install pytest pytest-json-report PyYAML
       - run: |
           mkdir -p ci-artifacts
-          python -m pytest eval/test_resubmission.py -v --json-report --json-report-file=ci-artifacts/eval-report.json
+          python -m pytest eval/test_resubmission.py eval/test_task_contract_regression.py eval/test_rubric_integration.py -v --json-report --json-report-file=ci-artifacts/eval-report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: eval-report
           path: ci-artifacts/eval-report.json
 
+  # Gating, permanent: checks governance invariants on every change.
   pipeline-integrity:
+    name: Pipeline Integrity Check
     runs-on: ubuntu-latest
-    needs: change-type-check
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install PyYAML
-      - run: python scripts/check-pipeline-integrity.py
+      - name: Check gate demotion, audit always-run, and classifier existence
+        run: |
+          mkdir -p ci-artifacts
+          python scripts/check-pipeline-integrity.py --report ci-artifacts/pipeline-integrity-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pipeline-integrity-report
+          path: ci-artifacts/pipeline-integrity-report.json
 
   advisory-review:
     name: Advisory Code Review
@@ -138,7 +149,7 @@ jobs:
 
       - name: Run advisory agentic review
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.MEDIAVAULT_ADVISORY_REVIEW_API_KEY }}
         run: |
           mkdir -p ci-out ci-artifacts
           docker run --rm \
@@ -191,6 +202,8 @@ jobs:
             --policy-result "${{ needs.policy-gate.result }}" \
             --governed-result "${{ needs.governed-file-gate.result }}" \
             --review-result "${{ needs.advisory-review.result }}" \
+            --eval-result "${{ needs.eval-gate.result }}" \
+            --integrity-result "${{ needs.pipeline-integrity.result }}" \
             --artifacts ci-artifacts
 
       - name: Upload audit trail

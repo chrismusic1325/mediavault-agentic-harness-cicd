@@ -15,7 +15,7 @@ case "$ROLE" in
     WORKSPACE_MODE="rw"
     MOUNT_MEMORY=1
     ;;
-  reviewer|tester|project-manager)
+  reviewer|tester|project-manager|lessons-auditor)
     WORKSPACE_MODE="ro"
     MOUNT_MEMORY=0
     ;;
@@ -26,6 +26,10 @@ case "$ROLE" in
     ;;
 esac
 
+if [ "$ROLE" = lessons-auditor ]; then
+  echo "Launching '$ROLE': workspace=ro, memory=omitted, network=none"
+  exec docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges -v "$(pwd):/workspace:ro" -e AGENT_ROLE=lessons-auditor -w /workspace "$IMAGE" "$@"
+fi
 ARGS=( run --rm -it )
 
 # Expose local application ports.

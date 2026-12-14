@@ -50,3 +50,13 @@ def test_policy_gate_is_not_continue_on_error():
     assert "continue-on-error: true" not in section, (
         "policy-gate must remain a real gate, not advisory."
     )
+
+
+def test_lessons_auditor_policy_and_launcher():
+    import json
+    storage=json.loads((ROOT/"mcp-servers/storage/allow-list.json").read_text())
+    retrieval=json.loads((ROOT/"mcp-servers/retrieval/allow-list.json").read_text())
+    assert all("lessons-auditor" not in roles for roles in storage.values())
+    assert retrieval["retrieve"]["lessons-auditor"]=={"granted":True,"classification_ceiling":"internal"}
+    launcher=(ROOT/"scripts/run-agent.sh").read_text().split('if [ "$ROLE" = lessons-auditor ]; then',1)[1].split("fi",1)[0]
+    assert "/workspace:ro" in launcher and "--network none" in launcher and "/memory" not in launcher

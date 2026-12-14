@@ -34,3 +34,6 @@
 - Produces: `ci-audit-trail-[sha].json` artifact and PR comment.
 - Classification: required operational evidence; always runs.
 - Credentials: GitHub token with pull-request comment permission.
+
+## December 14 revision
+The eval gate uses requires-governed-check=true from the actual change classifier. `skipped` is not `failure`; audit preserves both job result and report presence. Advisory review uses the purpose-named secret MEDIAVAULT_ADVISORY_REVIEW_API_KEY. Integrity runs independently and permanently checks the invariant that governance gates cannot be weakened by a PR. The integrity report is JSON containing exitcode, passed and problems; audit-trail needs includes integrity and captures its report. Required branch protection has not been verified. The new CI execution must be linked before claiming verification.

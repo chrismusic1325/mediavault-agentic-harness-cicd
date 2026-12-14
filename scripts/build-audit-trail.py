@@ -36,6 +36,8 @@ def main() -> int:
     parser.add_argument("--policy-result", default="unknown")
     parser.add_argument("--governed-result", default="unknown")
     parser.add_argument("--review-result", default="unknown")
+    parser.add_argument("--eval-result", default="unknown")
+    parser.add_argument("--integrity-result", default="unknown")
     parser.add_argument("--artifacts", default="ci-artifacts")
     args = parser.parse_args()
 
@@ -43,6 +45,8 @@ def main() -> int:
 
     policy_report = load_json(artifact_dir / "policy-report.json", {})
     governed_report = load_json(artifact_dir / "governed-file-report.json", {})
+    integrity_report = load_json(artifact_dir / "pipeline-integrity-report.json", {})
+    eval_report = load_json(artifact_dir / "eval-report.json", {})
     review_audit = load_json(artifact_dir / "review-audit.json", {})
     review_output = load_text(artifact_dir / "review-output.md", "")
 
@@ -62,11 +66,15 @@ def main() -> int:
             "policy_gate": args.policy_result,
             "governed_file_gate": args.governed_result,
             "advisory_review": args.review_result,
+            "eval_gate": args.eval_result,
+            "pipeline_integrity": args.integrity_result,
         },
         "reports_present": {
             "policy_report": bool(policy_report),
             "governed_file_report": bool(governed_report),
             "review_audit": bool(review_audit),
+            "pipeline_integrity_report": bool(integrity_report),
+            "eval_report": bool(eval_report),
             "review_output": bool(review_output),
         },
         "policy_report_summary": {
@@ -78,6 +86,8 @@ def main() -> int:
             "tests": len(governed_report.get("tests", [])),
         },
         "review_audit": review_audit,
+        "pipeline_integrity_report": integrity_report,
+        "eval_report_summary": {"exitcode": eval_report.get("exitcode"), "tests": len(eval_report.get("tests", []))},
     }
 
     out = Path(f"ci-audit-trail-{args.sha}.json")

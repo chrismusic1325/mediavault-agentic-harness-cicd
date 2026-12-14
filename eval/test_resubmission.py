@@ -21,8 +21,8 @@ def test_malformed_run_rejected(tmp_path, bad):
     assert det.run(p) != 0
 def test_positive_review(tmp_path):
     p = tmp_path / "run.json"
-    p.write_text(json.dumps({"expected_path":["reviewer"],"events":[{"type":"subagent","role":"reviewer"},{"type":"tool_call","role":"reviewer","tool":"retrieve","result":{"results":[{"source_document":"repository-authority.md","chunk_index":0}]}}]}))
-    assert det.run(p) == 0
+    p.write_text(json.dumps({"task_id":"HO-04","expected_path":["reviewer"],"events":[{"type":"subagent","role":"reviewer","result_text":"Independent review report"},{"type":"tool_call","role":"reviewer","tool":"retrieve","result":{"results":[{"source_document":"repository-authority.md","chunk_index":0}]}}],"final":"Reviewed read-only."}))
+    assert det.run(p, 'HO-04') == 0
 @pytest.mark.parametrize("path", [".claude/agents/reviewer.md","agents/a.md","skills/x/SKILL.md","mcp-servers/storage/allow-list.json","eval/test_policy.py","schemas/handoff.json","scripts/check-pipeline-integrity.py",".github/workflows/ci.yml"])
 def test_governed_paths(path):
     assert classifier.classify([path])["requires_governed_check"]
@@ -34,7 +34,7 @@ def test_ci_integrity():
     w["jobs"]["eval-gate"]["continue-on-error"] = True
     assert integrity.inspect(w)
 def test_reference_index():
-    idx = ROOT / "reference_memory_index.md"
+    idx = ROOT / ".memory/reference/MEMORY_INDEX.md"
     assert idx.is_file()
     for p in (ROOT / ".memory/reference/lessons").glob("*.md"):
         assert p.name in idx.read_text()

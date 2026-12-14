@@ -16,9 +16,29 @@ jobs:
       - run: pip install pytest PyYAML
       - run: |
           mkdir -p dec14-evidence
-          python -m pytest eval/test_task_contract_regression.py -v -s | tee dec14-evidence/task-contract.txt
+          python -m pytest eval/test_task_contract_regression.py eval/test_resubmission.py eval/test_rubric_integration.py eval/test_policy.py -v -s | tee dec14-evidence/task-contract.txt
           python scripts/run_lessons_mcp_evidence.py --output dec14-evidence/mcp
           python -c 'from pathlib import Path; p=Path(".memory/reference"); assert (p/"MEMORY_INDEX.md").is_file(); assert len(list((p/"lessons").glob("*.md")))==7; print("PASS canonical index and seven reference files")' | tee dec14-evidence/index.txt
+      - name: Verify role-specific auditor launcher with a credential-free Python image
+        run: |
+          set -o pipefail
+          docker pull python:3.12-slim
+          AGENT_IMAGE=python:3.12-slim bash scripts/run-agent.sh lessons-auditor sh -ec 'echo "role=$AGENT_ROLE"; pwd; grep " /workspace " /proc/self/mountinfo; if grep " /memory " /proc/self/mountinfo; then exit 1; fi; echo "No /memory mount"; if touch /workspace/.auditor-forbidden-write; then exit 1; fi; test ! -e /workspace/.auditor-forbidden-write' 2>&1 | tee dec14-evidence/auditor-launcher.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Inspector CLI actual granted and denied-tool verification
+        continue-on-error: true
+        run: |
+          mkdir -p dec14-evidence/inspector
+          export AGENT_ROLE=lessons-auditor
+          export LESSONS_STORE_DIR="$PWD/dec14-evidence/inspector"
+          npx --yes @modelcontextprotocol/inspector --cli python mcp/lessons_stdio.py retrieval --method tools/list > dec14-evidence/inspector/tools.txt 2>&1
+          npx --yes @modelcontextprotocol/inspector --cli python mcp/lessons_stdio.py retrieval --method tools/call --tool-name retrieve --tool-arg 'query=confidential pagination risk' > dec14-evidence/inspector/retrieval.txt 2>&1
+          set +e
+          npx --yes @modelcontextprotocol/inspector --cli python mcp/lessons_stdio.py storage --method tools/call --tool-name write_entry --tool-arg project_id=proj-lessons --tool-arg entry_type=lesson --tool-arg title=blocked --tool-arg content=blocked --tool-arg classification=internal > dec14-evidence/inspector/denial.txt 2>&1
+          echo "$?" > dec14-evidence/inspector/denial-exit.txt
+          set -e
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -219,3 +219,6 @@ To widen access, open a pull request with: the proposed grant, a concrete justif
 **Ownership.** The author of a change that touches a governed artifact resolves any drift before merge. The policy owner reviews and approves changes to this policy.
 
 **Escalation in production.** If drift is detected in a deployed environment, treat it as an incident: revert or hotfix the offending change, notify the policy owner or on-call engineer, and record the event in the audit trail or incident log. No governed change ships while the suite is failing.
+
+## Role: lessons-auditor (v1.0.0)
+Read-only independent lesson review; report citation or classification problems, escalate proposed changes to the human. Retrieve permitted internal/public references only; no storage writes, reads, deletes or skill execution. Workspace read-only; no separate /memory mount; no network by default. All other grants denied. See role-specific launcher and allow-list; online agent execution remains separate from offline verification.
