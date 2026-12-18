@@ -132,7 +132,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pipeline-integrity-test-fixture
+          name: pipeline-integrity-report
           path: ci-artifacts/pipeline-integrity-report.json
 
   advisory-review:
