@@ -1,0 +1,1 @@
+PASS: MCP initialize/list/call, retrieval citations, persisted write/restart/read, six denial cases, auditor classification ceiling, unchanged store after denial

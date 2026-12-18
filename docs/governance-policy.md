@@ -220,5 +220,16 @@ To widen access, open a pull request with: the proposed grant, a concrete justif
 
 **Escalation in production.** If drift is detected in a deployed environment, treat it as an incident: revert or hotfix the offending change, notify the policy owner or on-call engineer, and record the event in the audit trail or incident log. No governed change ships while the suite is failing.
 
-## Role: lessons-auditor (v1.0.0)
-Read-only independent lesson review; report citation or classification problems, escalate proposed changes to the human. Retrieve permitted internal/public references only; no storage writes, reads, deletes or skill execution. Workspace read-only; no separate /memory mount; no network by default. All other grants denied. See role-specific launcher and allow-list; online agent execution remains separate from offline verification.
+## Role: lessons-auditor (resubmission role, v1.0)
+
+Defined in `.claude/agents/lessons-auditor.md`. Purpose: independently inspect permitted lessons and citations, report audit findings, and never change project state.
+
+| MCP operation | Server | Granted | Justification |
+|---|---|---|---|
+| retrieve | retrieval | YES | Audit permitted citations; internal ceiling. |
+| write_entry / update_entry / delete_entry | storage | NO | Independent auditor must not mutate records; prior implementer over-broad delete grant is a recorded risk. |
+| read_entry / list_entries / audit_read | storage | NO | No storage operations are needed for this narrowly scoped role. |
+
+Skill activation: none; run-tests, draft-pr-description and summarize-session denied (ordinary read-only report is sufficient). Data classification ceiling: internal; confidential/secret material denied. Autonomy: low, advisory only; human approval before wider access or consequential action. Container permissions: workspace read-only, persistent memory omitted, no external network or Slack/Gmail credentials for the auditor. Use trusted host role selection, not caller-supplied identity. This is a narrower replacement for the original documentation-writer proposal; the actual role tested in the MCP adapter is lessons-auditor.
+
+Existing proof: the real MCP subprocess driver denied auditor write_entry and a caller-supplied classification ceiling, and allowed internal retrieval only. The role-specific container startup configuration and legacy allow-list alignment below are revised candidates; the Inspector and adversarial model prompt have not run for this revised role. See enforcement-verification.md.
