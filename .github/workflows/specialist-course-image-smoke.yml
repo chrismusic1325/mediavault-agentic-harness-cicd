@@ -100,6 +100,60 @@ jobs:
           echo 'PASS: sample exactly matched $206.25; 3 invalid payloads rejected; wrong token rejected.'
           BASH_SYNTHETIC
           printf '%s\n' '70e4c28fa049dbe0e9b874dfecbb1e439f94b3324714bf4ad15ee02af3b7abb0  cost_estimator.py' '4a3fdd665a7d61c31725db0b452609705902f939b3f6a185377a89a764c752aa  test_local_curl.sh' | (cd "$work" && sha256sum -c -)
+          cat > "$work/test_bug_seams.sh" <<'BASH_BUG_SEAMS'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          server_pid=""
+          trap 'if [ -n "$server_pid" ]; then kill "$server_pid" >/dev/null 2>&1 || true; fi; rm -rf "$tmp"' EXIT
+          python -c 'import uuid; print(uuid.uuid4())' > "$tmp/fixture-token"
+          ESTIMATOR_TOKEN_FILE="$tmp/fixture-token" python -B -m uvicorn cost_estimator:app --host 127.0.0.1 --port 5000 --no-access-log > "$tmp/server.log" 2>&1 &
+          server_pid=$!
+          for attempt in {1..50}; do
+            if curl -fsS http://127.0.0.1:5000/ >/dev/null 2>&1; then break; fi
+            sleep .1
+          done
+          curl -fsS http://127.0.0.1:5000/ >/dev/null
+          url="http://127.0.0.1:5000/$(cat "$tmp/fixture-token")/estimate/"
+          good='{"song_count":2,"edit_tier":"polished","turnaround":"rush","caption_minutes":10}'
+          wrong_type='{"song_count":"two","edit_tier":"polished","turnaround":"rush","caption_minutes":10}'
+          wrong_name='{"song_total":2,"edit_tier":"polished","turnaround":"rush","caption_minutes":10}'
+          for scenario in wrong_type wrong_name; do
+            status="$(curl -sS -o "$tmp/body" -w '%{http_code}' -H 'Content-Type: application/json' -d "${!scenario}" "$url")"
+            test "$status" = 422
+            printf 'Data mapping fixture %s: HTTP %s\n' "$scenario" "$status"
+            python - "$tmp/body" <<'PY'
+          import json,sys
+          for problem in json.load(open(sys.argv[1]))["detail"]:
+              print("Validator:", problem["type"], "field:", ".".join(map(str,problem["loc"])))
+          PY
+          done
+          status="$(curl -sS -o "$tmp/body" -w '%{http_code}' -H 'Content-Type: application/json' -d "$good" "$url")"
+          test "$status" = 200
+          python - "$tmp/body" <<'PY'
+          import json,sys
+          response=json.load(open(sys.argv[1]))
+          assert response["estimate"]=="206.25"
+          print("Restored mapping: HTTP 200, estimate",response["estimate"])
+          PY
+          python - <<'PY'
+          # Generic synthetic message fixture only; no Slack client or actual user data.
+          rows=[{"id":"001","message_type":"human"},{"id":"002","message_type":"bot"},{"id":"003","message_type":"human"}]
+          expected=["001","003"]
+          def select_messages(include_bots=False):
+              return [x["id"] for x in rows if include_bots or x["message_type"]=="human"]
+          before=select_messages()
+          assert before==expected
+          mutated=select_messages(include_bots=True)
+          assert mutated!=expected and len(mutated)==3
+          print("Logic fixture baseline:",before)
+          print("Logic fixture mutation, exit normally but wrong output:",mutated)
+          restored=select_messages()
+          assert restored==expected
+          print("Logic fixture restored:",restored)
+          print("PASS: synthetic mapping type/name fail and restore, synthetic silent filter bug and restoration.")
+          PY
+          BASH_BUG_SEAMS
           docker run --rm --network none -w /workspace \
             --mount "type=bind,source=$work,target=/workspace,readonly" \
-            --entrypoint bash "$image" -lc 'bash test_local_curl.sh'
+            --entrypoint bash "$image" -lc 'bash test_local_curl.sh && bash test_bug_seams.sh'
