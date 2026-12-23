@@ -14,6 +14,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build assigned repository course image
+        id: course_image
         shell: bash
         run: |
           set -euo pipefail
@@ -32,6 +33,14 @@ jobs:
           probe_dir="$(mktemp -d)"
           trap 'rm -rf "$probe_dir"' EXIT
           cp scripts/run-agent.sh "$probe_dir/run-agent.sh"
+          # The archived submitted launcher differs from this exact base solely by its terminal LF.
+          printf '\n' >> "$probe_dir/run-agent.sh"
+          printf '%s  %s\n' '017805b50f5106f6bd634bb75521cd18384b7074aa1e6e4f876e32b7e4b3522b' "$probe_dir/run-agent.sh" | sha256sum --check
+          # Only this empty temporary host fixture is writable by the container identity before mounting.
+          chmod 0777 "$probe_dir"
+          touch "$probe_dir/.host-baseline"
+          rm "$probe_dir/.host-baseline"
+          stat -c 'Disposable fixture mode=%a' "$probe_dir"
           cd "$probe_dir"
           sha256sum run-agent.sh
           echo 'AGENT_IMAGE=lc-course-governance-proof bash ./run-agent.sh lessons-auditor /bin/bash -euc <mount/write assertions>'
@@ -53,6 +62,7 @@ jobs:
           '
           test ! -e .synthetic-governance-check
       - name: Verify 2.3 mounts on the exact MediaVault target checkout
+        if: always() && steps.course_image.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
