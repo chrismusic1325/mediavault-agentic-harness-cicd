@@ -156,4 +156,7 @@ jobs:
           BASH_BUG_SEAMS
           docker run --rm --network none -w /workspace \
             --mount "type=bind,source=$work,target=/workspace,readonly" \
-            --entrypoint bash "$image" -lc 'bash test_local_curl.sh && bash test_bug_seams.sh'
+            --entrypoint bash "$image" -lc 'bash test_local_curl.sh'
+          docker run --rm --network none -w /workspace \
+            --mount "type=bind,source=$work,target=/workspace,readonly" \
+            --entrypoint bash "$image" -lc 'bash test_bug_seams.sh'
