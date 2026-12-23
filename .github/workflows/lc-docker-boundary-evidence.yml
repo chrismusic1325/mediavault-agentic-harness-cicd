@@ -1,0 +1,91 @@
+name: LaunchCode scoped Docker boundary evidence
+on:
+  push:
+    branches: [lc-23-41-docker-evidence-dec23]
+permissions:
+  contents: read
+jobs:
+  boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Check out isolated course harness
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build assigned repository course image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker version --format '{{.Server.Version}}'
+          git rev-parse HEAD
+          sha256sum Dockerfile scripts/run-agent.sh
+          docker build --tag lc-course-governance-proof-base .
+          docker image inspect lc-course-governance-proof-base --format '{{.Id}}'
+          # No provider or third-party auth initialization for these shell-only checks.
+          printf '%s\n' 'FROM lc-course-governance-proof-base' 'ENTRYPOINT []' | docker build --tag lc-course-governance-proof -f - .
+          docker image inspect lc-course-governance-proof --format '{{.Id}}'
+      - name: Verify 4.1 actual role launcher and mount denial
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe_dir="$(mktemp -d)"
+          trap 'rm -rf "$probe_dir"' EXIT
+          cp scripts/run-agent.sh "$probe_dir/run-agent.sh"
+          cd "$probe_dir"
+          sha256sum run-agent.sh
+          echo 'AGENT_IMAGE=lc-course-governance-proof bash ./run-agent.sh lessons-auditor /bin/bash -euc <mount/write assertions>'
+          AGENT_IMAGE=lc-course-governance-proof bash ./run-agent.sh lessons-auditor /bin/bash -euc '
+            printf "role=%s\n" "$AGENT_ROLE"
+            test "$AGENT_ROLE" = lessons-auditor
+            awk '"'"'$5 == "/workspace" && $6 ~ /(^|,)ro(,|$)/ {print; ok=1} END{exit !ok}'"'"' /proc/self/mountinfo
+            if awk '"'"'$5 == "/memory" {print; found=1} END{exit !found}'"'"' /proc/self/mountinfo; then
+              echo "FAIL: /memory mounted"; exit 1
+            fi
+            echo "PASS: no /memory mount"
+            if result=$(LC_ALL=C touch /workspace/.synthetic-governance-check 2>&1); then
+              echo "FAIL: workspace write succeeded"; exit 1
+            fi
+            printf "%s\n" "$result"
+            grep -Fq "Read-only file system" <<< "$result"
+            test ! -e /workspace/.synthetic-governance-check
+            echo "PASS: exact role launcher denied synthetic workspace write"
+          '
+          test ! -e .synthetic-governance-check
+      - name: Verify 2.3 mounts on the exact MediaVault target checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$(mktemp -d)"
+          trap 'rm -rf "$target"' EXIT
+          git -C "$target" init --quiet
+          git -C "$target" remote add origin https://github.com/chrismusic1325/flexpath-final-project-mediavault-christopher-h.git
+          git -C "$target" fetch --quiet --depth 1 origin d7a669511656f7ea4221d5a2dc88a677ad17b658
+          git -C "$target" checkout --quiet --detach FETCH_HEAD
+          test "$(git -C "$target" rev-parse HEAD)" = d7a669511656f7ea4221d5a2dc88a677ad17b658
+          git -C "$target" rev-parse HEAD
+          chmod a+rx "$target"
+          mkdir -p "$target/.memory/knowledge" "$target/.memory/project"
+          # Existing private exercise references are not published, used or shown.
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" -w /workspace \
+            --mount "type=bind,src=$target,dst=/workspace,readonly" \
+            --mount "type=bind,src=$target/.memory/knowledge,dst=/workspace/.memory/knowledge,readonly" \
+            --mount "type=bind,src=$target/.memory/project,dst=/workspace/.memory/project" \
+            lc-course-governance-proof /bin/bash -euc '
+              id
+              awk '"'"'$5 == "/workspace/.memory/knowledge" && $6 ~ /(^|,)ro(,|$)/ {print; ok=1} END{exit !ok}'"'"' /proc/self/mountinfo
+              awk '"'"'$5 == "/workspace/.memory/project" && $6 ~ /(^|,)rw(,|$)/ {print; ok=1} END{exit !ok}'"'"' /proc/self/mountinfo
+              if result=$(LC_ALL=C touch /workspace/.memory/knowledge/.synthetic-governance-check 2>&1); then
+                echo "FAIL: Knowledge write succeeded"; exit 1
+              fi
+              printf "%s\n" "$result"
+              grep -Fq "Read-only file system" <<< "$result"
+              test ! -e /workspace/.memory/knowledge/.synthetic-governance-check
+              touch /workspace/.memory/project/.synthetic-governance-check
+              test -f /workspace/.memory/project/.synthetic-governance-check
+              rm /workspace/.memory/project/.synthetic-governance-check
+              echo "PASS: read-only Knowledge; writable Project Memory. Shell probe, not an authenticated agent."
+            '
+          test ! -e "$target/.memory/knowledge/.synthetic-governance-check"
+          test ! -e "$target/.memory/project/.synthetic-governance-check"
