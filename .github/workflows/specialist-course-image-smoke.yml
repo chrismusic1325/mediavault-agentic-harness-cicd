@@ -1,0 +1,36 @@
+name: Specialist public course image isolated smoke
+on:
+  push:
+    branches: [lc-specialist-course-image-smoke]
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify official image without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=us-central1-docker.pkg.dev/hire-human/hire-human-ai/agentic-harness@sha256:cc61258de1df32fa1432e00f8573ec83ed7cb0c192ad9b2159e58027d3553b92
+          docker version --format '{{.Server.Version}}'
+          docker pull "$image"
+          docker image inspect --format '{{index .RepoDigests 0}}' "$image"
+          work="$(mktemp -d)"
+          cleanup() {
+            docker rm -f agentic-specialist-smoke >/dev/null 2>&1 || true
+            rm -rf "$work"
+          }
+          trap cleanup EXIT
+          printf 'synthetic-before\n' > "$work/.mount-probe"
+          chmod 755 "$work"
+          # No secrets, tokens, repo checkout, network, or published ports.
+          docker run -d --name agentic-specialist-smoke --network none \
+             -w /workspace --mount "type=bind,source=$work,target=/workspace" \
+             --entrypoint bash "$image" -c 'sleep 240'
+          docker exec agentic-specialist-smoke bash -lc 'pwd; ls -a /workspace; python --version; command -v opencode; opencode --version; python -c "import requests; print(requests.__version__)"'
+          docker exec agentic-specialist-smoke bash -lc 'test "$(cat .mount-probe)" = synthetic-before'
+          printf 'synthetic-after\n' > "$work/.mount-probe"
+          docker exec agentic-specialist-smoke bash -lc 'test "$(cat .mount-probe)" = synthetic-after'
+          echo 'PASS: host-to-running-container synthetic bind-mount update; no actual learner script or service authentication'
