@@ -34,3 +34,72 @@ jobs:
           printf 'synthetic-after\n' > "$work/.mount-probe"
           docker exec agentic-specialist-smoke bash -lc 'test "$(cat .mount-probe)" = synthetic-after'
           echo 'PASS: host-to-running-container synthetic bind-mount update; no actual learner script or service authentication'
+      - name: Run synthetic quote contract on container loopback
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=us-central1-docker.pkg.dev/hire-human/hire-human-ai/agentic-harness@sha256:cc61258de1df32fa1432e00f8573ec83ed7cb0c192ad9b2159e58027d3553b92
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          chmod 755 "$work"
+          cat > "$work/cost_estimator.py" <<'PY_SYNTHETIC'
+          from decimal import Decimal as D
+          from hmac import compare_digest
+          from pathlib import Path
+          from typing import Literal
+          import os
+          from fastapi import FastAPI, HTTPException
+          from pydantic import BaseModel, ConfigDict, Field
+          app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
+          class Request(BaseModel):
+              model_config=ConfigDict(extra="forbid",strict=True)
+              song_count:int=Field(ge=1,le=30)
+              edit_tier:Literal["basic","polished"]
+              turnaround:Literal["standard","rush"]
+              caption_minutes:int=Field(ge=0,le=300)
+          @app.get("/")
+          def health():
+              return {"status":"ok"}
+          @app.post("/{token}/estimate/")
+          def estimate(token:str, body:Request):
+              path=os.getenv("ESTIMATOR_TOKEN_FILE")
+              if not path: raise HTTPException(503,"No estimate service credential configured")
+              try: expected=Path(path).read_text().strip()
+              except OSError: raise HTTPException(503,"No estimate service credential configured") from None
+              if not expected or not compare_digest(token.encode(),expected.encode()):
+                  raise HTTPException(403,"Invalid access token")
+              editing=D(body.song_count)*{"basic":D("45"),"polished":D("75")}[body.edit_tier]
+              captions=D(body.caption_minutes)*D("1.50")
+              surcharge=(editing+captions)*(D("0.25") if body.turnaround=="rush" else D("0"))
+              def money(x):return f"{x.quantize(D('0.01')):.2f}"
+              return {"currency":"USD","estimate":money(editing+captions+surcharge),
+                      "breakdown":{"editing":money(editing),"captions":money(captions),"rush":money(surcharge)}}
+          PY_SYNTHETIC
+          cat > "$work/test_local_curl.sh" <<'BASH_SYNTHETIC'
+          #!/usr/bin/env bash
+          set -eu
+          work=$(mktemp -d)
+          pid=""
+          trap 'if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi; rm -rf "$work"' EXIT
+          python3 -c 'import uuid; print(uuid.uuid4())' > "$work/token.txt"
+          ESTIMATOR_TOKEN_FILE="$work/token.txt" python3 -B -m uvicorn cost_estimator:app --host 127.0.0.1 --port 5000 --no-access-log >"$work/uvicorn.log" 2>&1 &
+          pid=$!
+          for i in {1..40}; do if curl -fsS http://127.0.0.1:5000/ >"$work/health.json" 2>/dev/null; then break; fi; sleep .1; done
+          grep 'Uvicorn running' "$work/uvicorn.log"
+          test "$(cat "$work/health.json")" = '{"status":"ok"}'
+          printf 'GET / -> '; cat "$work/health.json"; echo
+          data='{"song_count":2,"edit_tier":"polished","turnaround":"rush","caption_minutes":10}'
+          url="http://127.0.0.1:5000/$(cat "$work/token.txt")/estimate/"
+          actual=$(curl -fsS -X POST "$url" -H 'Content-Type: application/json' -d "$data")
+          test "$actual" = '{"currency":"USD","estimate":"206.25","breakdown":{"editing":"150.00","captions":"15.00","rush":"41.25"}}'
+          printf 'POST /[token hidden]/estimate/ -> %s\n' "$actual"
+          for specimen in '{"song_count":2,"edit_tier":"premium","turnaround":"rush","caption_minutes":10}' '{"song_count":0,"edit_tier":"basic","turnaround":"rush","caption_minutes":10}' '{"song_count":2,"edit_tier":"basic","turnaround":"now","caption_minutes":10}'; do
+            test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$url" -H 'Content-Type: application/json' -d "$specimen")" = 422
+          done
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:5000/fixture-invalid/estimate/ -H 'Content-Type: application/json' -d "$data")" = 403
+          echo 'PASS: sample exactly matched $206.25; 3 invalid payloads rejected; wrong token rejected.'
+          BASH_SYNTHETIC
+          printf '%s\n' '70e4c28fa049dbe0e9b874dfecbb1e439f94b3324714bf4ad15ee02af3b7abb0  cost_estimator.py' '4a3fdd665a7d61c31725db0b452609705902f939b3f6a185377a89a764c752aa  test_local_curl.sh' | (cd "$work" && sha256sum -c -)
+          docker run --rm --network none -w /workspace \
+            --mount "type=bind,source=$work,target=/workspace,readonly" \
+            --entrypoint bash "$image" -lc 'bash test_local_curl.sh'
