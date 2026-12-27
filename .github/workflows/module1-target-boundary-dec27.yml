@@ -1,0 +1,110 @@
+name: Engineer Module 1 boundary proof (no agent credentials)
+on:
+  push:
+    branches: [lc-module1-target-boundary-dec27]
+permissions:
+  contents: read
+jobs:
+  target:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: chrismusic1325/flexpath-final-project-mediavault-christopher-h
+          ref: d7a669511656f7ea4221d5a2dc88a677ad17b658
+          path: target
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build exact MediaVault extension of pinned course image
+        shell: bash
+        working-directory: target
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          sha256sum Dockerfile
+          course=us-central1-docker.pkg.dev/hire-human/hire-human-ai/agentic_engineer_1@sha256:afc0e932282e95fdb99f366f3ab9e8452dffe8ab7af22427b9223dcf4a858b2a
+          docker build --build-arg COURSE_IMAGE="$course" -t lc-module1-target-proof .
+          docker image inspect lc-module1-target-proof --format '{{.Id}}'
+      - name: Executed denied curl and two exclusive target container mounts
+        shell: bash
+        working-directory: target
+        run: |
+          set -euo pipefail
+          root=$(pwd)
+          ref=$(git rev-parse HEAD)
+          temp=$(mktemp -d)
+          chmod 755 "$temp"
+          a="$temp/a"
+          b="$temp/b"
+          cleanup() {
+            docker rm -f lc-sandbox-proof lc-target-a lc-target-b >/dev/null 2>&1 || true
+            docker volume rm lc-empty-auth-placeholder >/dev/null 2>&1 || true
+            git worktree remove --force "$a" >/dev/null 2>&1 || true
+            git worktree remove --force "$b" >/dev/null 2>&1 || true
+            rm -rf "$temp"
+          }
+          trap cleanup EXIT
+          git worktree add -b lc-dec27-proof-a "$a" "$ref"
+          git worktree add -b lc-dec27-proof-b "$b" "$ref"
+          git worktree list --porcelain
+          printf 'A\n' > "$a/.lc-boundary-a"
+          printf 'B\n' > "$b/.lc-boundary-b"
+          flags=(--network none --cap-drop ALL --security-opt no-new-privileges --memory 2g --cpus 2 --pids-limit 256 --user "$(id -u):$(id -g)" -w /workspace)
+          echo 'COMMAND: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --mount type=bind,source=<A>,target=/workspace --entrypoint bash lc-module1-target-proof ...'
+          docker run --rm --name lc-sandbox-proof "${flags[@]}" --mount "type=bind,source=$a,target=/workspace" --entrypoint bash lc-module1-target-proof -euc '
+            pwd
+            test -f backend/pom.xml && test -f frontend/package.json
+            printf "scripted-shell-proof\n" > /workspace/.lc-host-persistence
+            echo "COMMAND: curl --noproxy * --max-time 7 --fail --show-error https://example.com"
+            set +e
+            curl --noproxy "*" --max-time 7 --fail --show-error https://example.com
+            rc=$?
+            set -e
+            printf "curl actual exit=%s\n" "$rc"
+            test "$rc" -ne 0
+            test ! -e /.lc-host-persistence
+          '
+          test "$(cat "$a/.lc-host-persistence")" = scripted-shell-proof
+          test ! -e "$b/.lc-host-persistence"
+          rm "$a/.lc-host-persistence"
+          echo 'PASS: shell-created workspace artifact persisted to host; no agent invoked.'
+          docker volume create lc-empty-auth-placeholder >/dev/null
+          echo 'Shared named volume below is deliberately EMPTY and read-only: no authentication present.'
+          for role in a b; do
+            dir="$a"; other=b; [ "$role" = a ] || { dir="$b"; other=a; }
+            docker create --name "lc-target-$role" "${flags[@]}" \
+              --mount "type=bind,source=$dir,target=/workspace" \
+              --mount 'type=volume,source=lc-empty-auth-placeholder,target=/claude-auth,readonly,volume-nocopy' \
+              -e ROLE="$role" -e OTHER="$other" --entrypoint bash lc-module1-target-proof -euc '
+                pwd; ls -a /workspace
+                echo "Role=$ROLE; own marker:"; cat ".lc-boundary-$ROLE"
+                test ! -e ".lc-boundary-$OTHER"
+                test -f backend/pom.xml && test -f frontend/package.json
+                test -z "$(ls -A /claude-auth)"
+                echo "Other marker absent; credential placeholder empty. Workspace mount:"
+                grep " /workspace " /proc/self/mountinfo
+                printf "shell-only-$ROLE\n" > ".lc-output-$ROLE"
+                test ! -e ".lc-output-$OTHER"
+                sleep 4
+                echo "PASS: $ROLE scoped mount; NO AGENT"
+              '
+            docker inspect "lc-target-$role" --format 'name={{.Name}} network={{.HostConfig.NetworkMode}} mounts={{json .Mounts}}'
+          done
+          docker start -a lc-target-a > "$temp/a.log" 2>&1 & pa=$!
+          docker start -a lc-target-b > "$temp/b.log" 2>&1 & pb=$!
+          ar=0; br=0
+          wait "$pa" || ar=$?; wait "$pb" || br=$?
+          for role in a b; do
+            docker inspect "lc-target-$role" --format 'name={{.Name}} start={{.State.StartedAt}} finish={{.State.FinishedAt}} exit={{.State.ExitCode}}'
+            cat "$temp/$role.log"
+          done
+          test "$ar" = 0 && test "$br" = 0
+          test "$(cat "$a/.lc-output-a")" = shell-only-a
+          test "$(cat "$b/.lc-output-b")" = shell-only-b
+          test ! -e "$a/.lc-output-b" && test ! -e "$b/.lc-output-a"
+          rm "$a/.lc-boundary-a" "$b/.lc-boundary-b" "$a/.lc-output-a" "$b/.lc-output-b"
+          git -C "$a" status --short; git -C "$b" status --short
+          test -z "$(git -C "$a" status --porcelain)"
+          test -z "$(git -C "$b" status --porcelain)"
+          echo 'PASS: paired actual MediaVault worktree containers, exclusive mounts, no cross writes, clean tracked state. NOT authenticated agent tasks or reviewer results.'
